@@ -18,6 +18,7 @@ export const events = [
   "savings_simulated",
   "plan_viewed",
   "plan_task_completed",
+  "readiness_viewed",
 ] as const;
 type EventName = (typeof events)[number];
 export type Variant = "A" | "B";

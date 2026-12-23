@@ -31,6 +31,7 @@ import { Landscape } from "./landscapes";
 import { ReportChat } from "./report-chat";
 import { LoanTools } from "./loan-tools";
 import { ActionPlanView } from "./action-plan-view";
+import { ReadinessCard } from "./readiness-card";
 import { Overview, Accounts, Simulator } from "./dashboard";
 
 const labels = [
@@ -47,6 +48,7 @@ const labels = [
   "Savings simulations",
   "Plan views",
   "Plan tasks completed",
+  "Readiness views",
 ];
 const tabs = [
   "Overview",
@@ -363,7 +365,17 @@ export default function Coach({
             </nav>
             <div ref={viewed} tabIndex={-1} className="panels">
               {tab === "Overview" ? (
-                <Overview story={story} variant={variant} jump={jump} />
+                <>
+                  <Overview story={story} variant={variant} jump={jump} />
+                  <ReadinessCard
+                    key={story.analysis.id}
+                    story={story}
+                    onViewed={() => track("readiness_viewed")}
+                    onExpired={expired}
+                    jumpToTools={() => jump("Loan tools")}
+                    jumpToSimulator={(amount) => jump("Simulator", amount)}
+                  />
+                </>
               ) : tab === "Accounts" ? (
                 <Accounts story={story} />
               ) : tab === "Loan tools" ? (

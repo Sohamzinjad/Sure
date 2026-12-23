@@ -184,3 +184,36 @@ export { foirInput, foirResult } from "./foir";
 export { ltvInput, ltvResult } from "./ltv";
 export { loanSavingsInput, loanSavingsResult } from "./loan-savings";
 export { actionPlan } from "./action-plan";
+export const readinessVersion = "readiness-v1";
+export const readinessStatus = z.enum([
+  "READY",
+  "NOT_YET",
+  "NEEDS_INPUT",
+  "VERIFY_FIRST",
+]);
+export const readinessGateId = z.enum([
+  "NO_CURRENT_OVERDUE",
+  "UTILISATION_UNDER_30",
+  "ENQUIRIES_UNDER_THRESHOLD",
+  "NO_UNVERIFIED_ACCOUNTS",
+  "FOIR_COMFORTABLE",
+]);
+export const readinessGate = z.strictObject({
+  id: readinessGateId,
+  label: text,
+  status: readinessStatus,
+  evidence: text,
+  nextStep: text,
+  repaymentTo30Paise: money.nullable(),
+  readyOnDate: date.nullable(),
+});
+export const readinessReport = z.strictObject({
+  readinessVersion: z.literal(readinessVersion),
+  reportId: id,
+  reportDate: date,
+  ruleVersion: text,
+  overallStatus: readinessStatus,
+  earliestPossibleDate: date.nullable(),
+  gates: z.array(readinessGate).length(5),
+  note: text,
+});

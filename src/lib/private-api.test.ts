@@ -321,3 +321,18 @@ test("plan endpoint enforces session and ownership and returns deterministic pla
   expect(body.planVersion).toBe("plan-v1");
   expect(body.tasks.length).toBeGreaterThanOrEqual(4);
 });
+test("readiness endpoint enforces session and ownership and returns readiness-v1", async () => {
+  const { GET } = await import("../app/api/v1/analyses/[id]/readiness/route");
+  const get = (cookie = true) => request(undefined, origin, cookie);
+  expect((await GET(get(false), context(id))).status).toBe(401);
+  expect((await GET(get(true), context("not-a-uuid"))).status).toBe(400);
+  db.analysis.findFirst.mockResolvedValueOnce(null);
+  expect((await GET(get(true), context(id))).status).toBe(404);
+  const ok = await GET(get(true), context(id));
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get("cache-control")).toBe("no-store");
+  const body = await ok.json();
+  expect(body.readinessVersion).toBe("readiness-v1");
+  expect(body.gates).toHaveLength(5);
+  expect(body.overallStatus).toBe("NOT_YET");
+});

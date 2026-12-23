@@ -58,20 +58,11 @@ The example credentials are for local development only. Check DATABASE_URL befor
 
 ## Delivery order
 
-1. **Done** — MVP boundary, architecture, contracts, migration, fixtures, basic routes and CI configuration.
-2. **Module 4.6** — [Weighted utilisation and repayment](src/lib/utilisation.ts) implemented. Run `npm test -- src/lib/utilisation.test.ts` for the focused tests or `npx tsx scripts/utilisation.ts` for the synthetic walkthrough. Both work offline with installed dependencies.
-   - **Module 4.6.2** — [Payment history and DPD](src/lib/payment-history.ts) implemented. Run `npm test -- src/lib/payment-history.test.ts` or `node --import tsx scripts/payment-history.ts` for Rahul’s cumulative dry run. His two known periods give 50% punctuality and 66.67% coverage across three supplied records. His reported overdue amount is zero.
-   - **Module 4.6.3** — [Credit age and mix](src/lib/credit-age.ts) implemented. Run `npm test -- src/lib/credit-age.test.ts` for focused tests or `node --import tsx scripts/credit-age.ts` for all three profiles and calendar edge cases.
-   - **Module 4.6.4** — [Credit enquiries](src/lib/credit-enquiries.ts) implemented. Run `npm test -- src/lib/credit-enquiries.test.ts` or `node --import tsx scripts/credit-enquiries.ts` to check the three profiles, calendar boundaries and invalid rows.
-   - **Module 4.6.5** — [Discrepancy detection](src/lib/discrepancies.ts) implemented. Run `npm test -- src/lib/discrepancies.test.ts` or `node --import tsx scripts/discrepancies.ts`. The dry run combines payment and discrepancy checks on all three synthetic profiles, then exercises boundary cases.
-   - **Module 4.7** — [Report analysis](src/lib/analysis.ts) and [ranked recommendations](src/lib/recommendations.ts) implemented. Run `npm test -- src/lib/recommendations.test.ts` or `node --import tsx scripts/recommendations.ts` for the three profiles and 13 edge cases. No database connection is needed.
-   - **Module 4.8.1** — [Anonymous demo sessions](src/lib/session.ts) implemented. See [session API](docs/api.md#session-and-retries).
-   - **Module 4.8.2** — [Report snapshots](src/lib/reports.ts) implemented. POST /api/v1/reports accepts a versioned demo profile ID. Retry with the same session to read the existing snapshot.
-   - **Modules 4.8.3–4.8.7** — [Owned reads and analysis storage](src/lib/owned.ts), simulation and [HTTP integration tests](scripts/journey.ts).
-3. **Module 4.9** — [Profile selection](src/app/coach.tsx), [dashboard, account history and repayment simulator](src/app/dashboard.tsx) with keyboard navigation and responsive layouts.
-4. **Modules 4.10.1–4.10.4** — [Local event counters and experiment](src/lib/experience.ts), [browser tests](scripts/browser.mjs), performance measurements and security review. Set SIMULATOR_EXPERIMENT=off and reload after restarting to force the generic prompt.
-5. **Module 4.11 — AI Coach** — [Privacy-first Coach orchestrator](src/lib/coach.ts), [OpenAI `gpt-6-luna` strict tool router](src/lib/coach-model.ts), `POST /api/v1/analyses/{id}/coach` and [Coach tab UI](src/app/report-chat.tsx). Configure `OPENAI_API_KEY` (server-only in `.env.local`), `COACH_AI=on|off`, `OPENAI_COACH_MODEL=gpt-6-luna` and `COACH_METRICS=on|off`. Run `node --import tsx scripts/coach-eval.ts` offline (0 API spend) or `node --import tsx scripts/coach-smoke.ts` for an explicit single-call live check.
-6. **Loan readiness tools & 90-day plan (v1 / plan-v1)** — [FOIR](src/lib/foir.ts) (`scripts/foir.ts`), [LTV](src/lib/ltv.ts) (`scripts/ltv.ts`), [Home loan savings](src/lib/loan-savings.ts) (`scripts/loan-savings.ts`) and [90-day action plan](src/lib/action-plan.ts) (`scripts/action-plan.ts`, with `.ics` export), exposed via stateless `/api/v1/tools/*`, owner-scoped `GET /api/v1/analyses/{id}/plan`, and the **Loan tools** and **Plan** dashboard tabs.
-7. **Next** — Deployment (Vercel + Neon, shared rate limiting, scheduled session pruning, rotated OpenAI key with credits, production verification) and slides/rehearsal. Deployment requires explicit permission.
+1. **Credit report analysis (v1)** — Synthetic profiles (Rahul, Priya, Sneha), PostgreSQL snapshots, anonymous expiring sessions, utilisation, payment history, credit age/mix, enquiries, discrepancy detection and ranked recommendations.
+2. **Repayment simulator & dashboard** — Responsive UI with exact integer-paise card repayment simulation, local analytics counters and an A/B prompt experiment.
+3. **Privacy-first AI Coach** — Optional OpenAI `gpt-6-luna` strict intent router with local deterministic rendering, fallback on errors/quota and offline evaluation harness (`scripts/coach-eval.ts`).
+4. **Loan tools & 90-day plan** — FOIR, RBI-slab LTV, home loan savings simulator (rate-cut ladder + inline SVG chart) and deterministic `plan-v1` checklist with `.ics` export.
+5. **Borrowing readiness (`readiness-v1`)** — Five-gate readiness view (`GET /api/v1/analyses/{id}/readiness`, dashboard card, `readiness_viewed` event and `scripts/readiness.ts`).
+6. **Next** — Negotiation pack (Phase 2), deployment and slides/rehearsal. Deployment requires explicit permission.
 
 Keep optional features behind the P0 release checks. No real reports, public deployment or external tracking.

@@ -20,7 +20,7 @@ function day(date: Date) {
   return date.toISOString().slice(0, 10);
 }
 
-function sixMonthsEarlier(asOf: Date) {
+export function sixMonthsEarlier(asOf: Date) {
   const cutoff = new Date(asOf);
   // Day zero of the following month finds the last day of the target month.
   cutoff.setUTCMonth(asOf.getUTCMonth() - 6 + 1, 0);

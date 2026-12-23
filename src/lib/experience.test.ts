@@ -61,6 +61,7 @@ test("tracks loan tool and action plan events", () => {
     "savings_simulated",
     "plan_viewed",
     "plan_task_completed",
+    "readiness_viewed",
   ] as const) {
     countEvent(s, name, "A");
   }
@@ -70,4 +71,5 @@ test("tracks loan tool and action plan events", () => {
   expect(counts.savings_simulated).toBe(1);
   expect(counts.plan_viewed).toBe(1);
   expect(counts.plan_task_completed).toBe(1);
+  expect(counts.readiness_viewed).toBe(1);
 });

@@ -1,5 +1,5 @@
 import "./globals.css";
-export const metadata = { title: "Score Coach | Demo profiles" };
+export const metadata = { title: "Score Coach | Credit health" };
 export default function RootLayout({
   children,
 }: {

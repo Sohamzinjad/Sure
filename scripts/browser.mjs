@@ -1,0 +1,167 @@
+import { chromium } from "playwright";
+import { AxeBuilder } from "@axe-core/playwright";
+import assert from "node:assert/strict";
+const origin = new URL(process.argv[2] ?? "http://localhost:3000").origin;
+assert.ok(
+  ["localhost", "127.0.0.1", "[::1]"].includes(new URL(origin).hostname),
+);
+const browser = await chromium.launch({
+  channel: process.env.CHROME_CHANNEL || undefined,
+});
+try {
+  for (const width of [1360, 390]) {
+    const context = await browser.newContext({
+      viewport: { width, height: width === 390 ? 844 : 920 },
+    });
+    const page = await context.newPage();
+    page.setDefaultTimeout(7000);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    const click = (name) => page.getByRole("button", { name }).first().click();
+    const see = (s) => page.getByText(s, { exact: false }).first().waitFor();
+    async function check(name) {
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+        name + " overflows",
+      );
+      if (process.env.SCORE_SHOTS)
+        await page.screenshot({
+          path: ".local/" + name + width + ".png",
+          fullPage: true,
+        });
+      const scan = await new AxeBuilder({ page })
+        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+        .analyze();
+      for (const issue of scan.violations)
+        console.log(
+          name,
+          issue.id,
+          issue.nodes.slice(0, 3).map((n) => [n.target, n.failureSummary]),
+        );
+      assert.equal(scan.violations.length, 0);
+    }
+    await page.goto(origin, { waitUntil: "networkidle" });
+    await check("home");
+    const variant = width === 390 ? "B" : "A";
+    await click(/Demo insights/);
+    await page.getByRole("button", { name: variant, exact: true }).click();
+    await page.keyboard.press("Escape");
+    await page.route(
+      "**/api/v1/reports/*/analyses",
+      (route) => route.fulfill({ status: 503 }),
+      { times: 1 },
+    );
+    await click(/Rahul/);
+    await see("couldn’t load");
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "End session" }).waitFor();
+    await click(/Demo insights/);
+    await page.getByRole("button", { name: variant, exact: true }).click();
+    await page.keyboard.press("Escape");
+    await click(/Rahul/);
+    await see("Lake Bank");
+    await check("dashboard");
+    const prompt = page.getByRole("button", {
+      name: variant === "B" ? /Try a ₹30,000/ : /Simulate repayment/,
+    });
+    await prompt.focus();
+    await page.waitForFunction(
+      (v) =>
+        sessionStorage.getItem("score-coach:v1:" + v + ":cta_seen") === "1",
+      variant,
+    );
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#amount:focus");
+    assert.equal(
+      await page.locator("#amount").inputValue(),
+      variant === "B" ? "30000" : "",
+    );
+    await click(/^Accounts/);
+    await see("September");
+    await check("accounts");
+    await click(/^Simulator/);
+    const amount = page.getByLabel(/Repayment amount/);
+    await amount.fill("80000.01");
+    await click(/Calculate/);
+    await see("exceeds");
+    await amount.fill("30000");
+    await click(/Calculate/);
+    await page.getByText("50%", { exact: true }).first().waitFor();
+    await check("simulation");
+    await amount.fill("80000");
+    await click(/Calculate/);
+    await page.getByText("0%", { exact: true }).first().waitFor();
+    const counters = await page.evaluate(() =>
+      Object.entries(sessionStorage).filter(([key]) =>
+        key.startsWith("score-coach:"),
+      ),
+    );
+    for (const [key, value] of counters) {
+      assert.match(key, /^score-coach:v1:(variant|[AB]:[a-z_]+)$/);
+      assert.match(value, /^([AB]|[0-9]{1,2})$/);
+    }
+    const stats = Object.fromEntries(counters);
+    assert.equal(stats["score-coach:v1:" + variant + ":cta_completed"], "1");
+    assert.equal(stats["score-coach:v1:" + variant + ":simulator_used"], "2");
+    await click(/^Overview/);
+    await see("80%");
+    await click(/Refresh report/);
+    await see("Lake Bank");
+    await click(/Demo insights/);
+    await see("Simulations");
+    await check("insights");
+    await page.keyboard.press("Escape");
+    await click(/Switch profile/);
+    await click(/Priya/);
+    await see("River Bank");
+    await see("Hill Finance");
+    await check("priya");
+    await click(/Switch profile/);
+    await click(/Sneha/);
+    await see("no credit accounts");
+    await check("sneha");
+    await click(/^Simulator/);
+    await see("No eligible card balance");
+    const revoke = await context.request.delete(origin + "/api/v1/session", {
+      headers: { origin },
+    });
+    assert.equal(revoke.status(), 204);
+    await click(/Refresh report/);
+    await see("This session ended");
+    await click(/Rahul/);
+    await see("Lake Bank");
+    await click(/End session/);
+    await see("Rahul");
+    assert.deepEqual(errors, []);
+    console.log(
+      width,
+      "profile, keyboard, simulator, logout, axe and overflow checks passed",
+    );
+    await context.close();
+  }
+  const blocked = await browser.newContext();
+  await blocked.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      get() {
+        throw new Error("Storage blocked");
+      },
+    });
+  });
+  const page = await blocked.newPage();
+  page.setDefaultTimeout(7000);
+  await page.goto(origin, { waitUntil: "networkidle" });
+  const press = (name) => page.getByRole("button", { name }).click();
+  await press(/Rahul/);
+  await press(/Simulate repayment/);
+  await page.getByLabel(/Repayment amount/).fill("30000");
+  await press(/Calculate/);
+  await page.getByText("50%", { exact: true }).first().waitFor();
+  await press(/End session/);
+  await page.getByRole("button", { name: /Rahul/ }).waitFor();
+  await blocked.close();
+  console.log("Blocked analytics storage fallback passed");
+} finally {
+  await browser.close();
+}

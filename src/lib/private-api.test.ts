@@ -1,0 +1,188 @@
+import { test, expect, vi, beforeEach, afterEach } from "vitest";
+import { GET as getReport } from "../app/api/v1/reports/[id]/route";
+import { POST as analyse } from "../app/api/v1/reports/[id]/analyses/route";
+import { GET as getAnalysis } from "../app/api/v1/analyses/[id]/route";
+import { POST as simulate } from "../app/api/v1/simulations/utilisation/route";
+import { demoSnapshot } from "./demo-snapshot";
+import { analysis, report, simulation } from "./contracts";
+import { analyseReport } from "./analysis";
+const db = vi.hoisted(() => ({
+  demoSession: { findUnique: vi.fn() },
+  report: { findFirst: vi.fn() },
+  analysis: { findFirst: vi.fn(), create: vi.fn() },
+  $queryRaw: vi.fn(),
+  $transaction: vi.fn(),
+}));
+vi.mock("./db", () => ({ database: () => db }));
+const origin = "https://demo.example";
+const owner = { id: "owner", expiresAt: new Date("2099-01-01") };
+const row = {
+  ...demoSnapshot("rahul-v1"),
+  bureau: "Fictional Bureau",
+  score: 690,
+  modelVersion: null,
+  profileId: "rahul-v1",
+};
+const id = "90000000-0000-4000-8000-000000000001";
+const saved = { ...analyseReport(row), id, createdAt: new Date(), report: row };
+const context = (key = row.id) => ({ params: Promise.resolve({ id: key }) });
+function request(body?: object, from = origin, auth = true) {
+  return new Request(origin + "/api/v1/test", {
+    method: body ? "POST" : "GET",
+    headers: {
+      Origin: from,
+      "content-type": "application/json",
+      ...(auth ? { Cookie: "sc_demo=" + "A".repeat(43) } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+}
+const input = {
+  reportId: row.id,
+  accountId: row.accounts[0].id,
+  repaymentPaise: "3000000",
+};
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.stubEnv("APP_ORIGIN", origin);
+  db.demoSession.findUnique.mockResolvedValue(owner);
+  db.$transaction.mockImplementation((fn) => fn(db));
+  db.$queryRaw.mockResolvedValue([owner]);
+  db.report.findFirst.mockResolvedValue(row);
+  db.analysis.findFirst.mockResolvedValue(saved);
+  db.analysis.create.mockResolvedValue(saved);
+});
+afterEach(() => vi.unstubAllEnvs());
+test("read report with owner and expiry predicates", async () => {
+  const r = await getReport(request(), context());
+  expect(r.status).toBe(200);
+  expect(r.headers.get("cache-control")).toContain("no-store");
+  expect(report.parse(await r.json()).score).toBe(690);
+  expect(db.report.findFirst.mock.calls[0][0].where).toMatchObject({
+    id: row.id,
+    sessionId: owner.id,
+    session: { expiresAt: { gt: expect.any(Date) } },
+  });
+});
+test("read ranked results through owned report only", async () => {
+  const r = await getAnalysis(request(), context(id));
+  expect(analysis.parse(await r.json()).recommendations[0].ruleId).toBe(
+    "HIGH_UTILISATION",
+  );
+  expect(db.analysis.findFirst.mock.calls[0][0].where).toMatchObject({
+    id,
+    report: {
+      sessionId: owner.id,
+      session: { expiresAt: { gt: expect.any(Date) } },
+    },
+  });
+});
+test("atomic first analysis stores metrics and ranked rows and returns Location", async () => {
+  db.analysis.findFirst.mockResolvedValue(null);
+  const r = await analyse(request({}), context());
+  expect(r.status).toBe(201);
+  expect(r.headers.get("location")).toBe("/api/v1/analyses/" + id);
+  const result = analysis.parse(await r.json());
+  expect(db.analysis.create.mock.calls[0][0].data).toMatchObject({
+    reportId: row.id,
+    ruleVersion: "v1",
+    metrics: result.metrics,
+    recommendations: { create: result.recommendations },
+  });
+  expect(db.$transaction).toHaveBeenCalledTimes(1);
+});
+test("same rule version returns previous analysis", async () => {
+  const r = await analyse(request({}), context());
+  expect(r.status).toBe(200);
+  expect(db.analysis.create).not.toHaveBeenCalled();
+  expect(db.analysis.findFirst.mock.calls[0][0].where).toMatchObject({
+    reportId: row.id,
+    ruleVersion: "v1",
+    report: { sessionId: owner.id },
+  });
+});
+test("reject revoked session after waiting for lock", async () => {
+  db.$queryRaw.mockResolvedValue([]);
+  expect((await analyse(request({}), context())).status).toBe(401);
+  expect(db.analysis.create).not.toHaveBeenCalled();
+});
+test("all four routes reject missing cookie", async () => {
+  const results = await Promise.all([
+    getReport(request(undefined, origin, false), context()),
+    getAnalysis(request(undefined, origin, false), context(id)),
+    analyse(request({}, origin, false), context()),
+    simulate(request(input, origin, false)),
+  ]);
+  expect(results.map((r) => r.status)).toEqual([401, 401, 401, 401]);
+});
+test("unknown and unowned resources share a generic 404", async () => {
+  db.report.findFirst.mockResolvedValue(null);
+  db.analysis.findFirst.mockResolvedValue(null);
+  const results = await Promise.all([
+    getReport(request(), context()),
+    getAnalysis(request(), context(id)),
+    analyse(request({}), context()),
+    simulate(request(input)),
+  ]);
+  for (const r of results) {
+    expect(r.status).toBe(404);
+    expect((await r.json()).error.code).toBe("NOT_FOUND");
+  }
+  expect(db.analysis.create).not.toHaveBeenCalled();
+});
+test("invalid UUIDs return 400", async () => {
+  for (const r of [
+    await getReport(request(), context("bad")),
+    await getAnalysis(request(), context("bad")),
+    await analyse(request({}), context("bad")),
+  ])
+    expect(r.status).toBe(400);
+});
+test("writes reject hostile origins and untrusted fields", async () => {
+  for (const r of [
+    await simulate(request(input, "https://elsewhere.example")),
+    await analyse(request({}, "null"), context()),
+  ])
+    expect(r.status).toBe(403);
+  for (const r of [
+    await simulate(request({ ...input, balance: 2 })),
+    await analyse(request({ ruleVersion: "fake" }), context()),
+  ])
+    expect(r.status).toBe(400);
+});
+test("simulation preserves actuals", async () => {
+  const before = structuredClone(row);
+  const result = simulation.parse(
+    await (await simulate(request(input))).json(),
+  );
+  expect([result.before.overallPct, result.after.overallPct]).toEqual([80, 50]);
+  expect(row).toEqual(before);
+});
+test.each([
+  ["8000001", 422],
+  ["0", 400],
+  ["-1", 400],
+  ["1.1", 400],
+])("invalid repayment %s", async (repaymentPaise, status) => {
+  expect((await simulate(request({ ...input, repaymentPaise }))).status).toBe(
+    status,
+  );
+});
+test("wrong card returns 404", async () =>
+  expect((await simulate(request({ ...input, accountId: id }))).status).toBe(
+    404,
+  ));
+test("database error redacted", async () => {
+  db.report.findFirst.mockRejectedValueOnce(Error("private-value"));
+  const r = await getReport(request(), context());
+  expect(r.status).toBe(503);
+  expect(await r.text()).not.toContain("private-value");
+});
+test("invalid persisted result aborts the transaction before returning 503", async () => {
+  db.analysis.findFirst.mockResolvedValue(null);
+  db.analysis.create.mockResolvedValue({ ...saved, metrics: {} });
+  const r = await analyse(request({}), context());
+  expect(r.status).toBe(503);
+  expect(r.headers.has("location")).toBe(false);
+  await expect(db.$transaction.mock.results[0].value).rejects.toThrow();
+});

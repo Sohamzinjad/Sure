@@ -22,6 +22,6 @@ A prospective borrower selects a synthetic profile, reads a dated breakdown, und
 
 ## Release gates
 
-Test repeatability, rounding boundaries, empty history, zero limits, over-limit cards, full repayment, invalid input, cross-session reads, concurrent retries and unchanged snapshots. Require keyboard navigation, labelled errors and text alternatives for colour. Target analysis p95 below 500 ms across 100 warm local requests on the three fixtures with local PostgreSQL, measuring uncached analysis creation separately from retries. Unmeasured.
+Test repeatability, rounding boundaries, empty history, zero limits, over-limit cards, full repayment, invalid input, cross-session reads, concurrent retries and unchanged snapshots. Require keyboard navigation, labelled errors and text alternatives for colour. Target analysis p95 below 500 ms across 100 warm local requests on the three fixtures with local PostgreSQL, measuring uncached analysis creation separately from retries. [Local measurements and limitations](verification.md) are recorded separately.
 
 P1 covers the 90-day plan, FOIR, LTV and equal-tenure loan savings. P2 covers optional explanations with AI. Exclude report uploads, manual identity collection, live bureau access, actual payments, disputes, lending decisions and score prediction.

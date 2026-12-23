@@ -32,6 +32,19 @@ export const account = z.strictObject({
     z.strictObject({ period: date.regex(/-01$/), dpd: count.nullable() }),
   ),
 });
+export const enquiry = z.strictObject({
+  id,
+  kind: z.enum(["HARD", "SOFT"]),
+  lender: text,
+  madeOn: date,
+});
+export const enquiryMetrics = z.strictObject({
+  recentHardEnquiries: count,
+  recentSoftEnquiries: count,
+  recentHardEnquiryIds: z.array(id),
+  enquiryWindow: z.strictObject({ startExclusive: date, endInclusive: date }),
+  reviewEnquiries: z.boolean(),
+});
 export const report = z.strictObject({
   id,
   profileId,
@@ -41,14 +54,7 @@ export const report = z.strictObject({
   score: z.int().min(300).max(900).nullable(),
   reportDate: date,
   accounts: z.array(account),
-  enquiries: z.array(
-    z.strictObject({
-      id,
-      kind: z.enum(["HARD", "SOFT"]),
-      lender: text,
-      madeOn: date,
-    }),
-  ),
+  enquiries: z.array(enquiry),
 });
 const utilisation = z.strictObject({
   overallPct: pct,
@@ -71,6 +77,49 @@ export const paymentMetrics = z.strictObject({
     }),
   ),
 });
+export const creditAgeMetrics = z.strictObject({
+  oldestMonths: count.nullable(),
+  newestMonths: count.nullable(),
+  averageMonths: z.number().nonnegative().nullable(),
+  secured: count,
+  unsecured: count,
+  unknownSecurity: count,
+  unknownAge: count,
+});
+export const discrepancyMetrics = z.strictObject({
+  unrecognisedAccountIds: z.array(id),
+  discrepancies: z.array(
+    z.strictObject({
+      code: z.enum([
+        "UNRECOGNISED_ACCOUNT",
+        "POSSIBLE_DUPLICATE",
+        "CLOSED_WITH_AMOUNT",
+        "ZERO_CARD_LIMIT",
+        "STALE_REPORTING",
+      ]),
+      accountIds: z.array(id).min(1),
+      reason: text,
+      action: text,
+    }),
+  ),
+  dataGaps: z.array(
+    z.strictObject({
+      accountId: id,
+      fields: z
+        .array(
+          z.enum([
+            "recognised",
+            "secured",
+            "openedOn",
+            "balancePaise",
+            "overduePaise",
+            "limitPaise",
+          ]),
+        )
+        .min(1),
+    }),
+  ),
+});
 export const analysis = z.strictObject({
   id,
   reportId: id,
@@ -81,14 +130,9 @@ export const analysis = z.strictObject({
   metrics: z.strictObject({
     utilisation,
     ...paymentMetrics.shape,
-    oldestMonths: count.nullable(),
-    newestMonths: count.nullable(),
-    averageMonths: z.number().nonnegative().nullable(),
-    secured: count,
-    unsecured: count,
-    unknownSecurity: count,
-    recentHardEnquiries: count,
-    unrecognisedAccountIds: z.array(id),
+    ...creditAgeMetrics.shape,
+    ...enquiryMetrics.shape,
+    ...discrepancyMetrics.shape,
   }),
   recommendations: z.array(
     z.strictObject({
@@ -133,3 +177,6 @@ export const apiError = z.strictObject({
     message: text,
   }),
 });
+
+export const startSession = z.strictObject({});
+export const sessionStatus = z.strictObject({ expiresAt: z.iso.datetime() });

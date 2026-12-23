@@ -15,11 +15,14 @@
     "check": "prisma validate && npm run db:generate && npm run lint && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
     "@neon/config": "^1.18.2",
     "@neon/env": "^2.1.31",
     "@prisma/adapter-pg": "^7",
     "@prisma/client": "^7",
     "dotenv": "^17",
+    "lucide-react": "^1.96.0",
     "next": "^16.5.3",
     "pg": "^8",
     "react": "^19",
@@ -27,17 +30,27 @@
     "zod": "^4"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
+    "playwright": "^1.66.1",
     "prettier": "^3",
     "prisma": "^7",
     "tailwindcss": "^4",
     "tsx": "^4",
     "typescript": "^5.9",
     "vitest": "^4"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    },
+    "prisma": {
+      "mysql2": "3.27.0"
+    }
   }
 }

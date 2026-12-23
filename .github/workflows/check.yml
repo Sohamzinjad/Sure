@@ -10,6 +10,7 @@ jobs:
         image: postgres:17-alpine
         env:
           POSTGRES_PASSWORD: ci_only
+          TZ: Asia/Kolkata
         ports: ["5432:5432"]
         options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-retries 10
     env:
@@ -27,3 +28,19 @@ jobs:
       - run: npm run db:seed
       - run: npm run db:seed
       - run: npx tsx prisma/verify.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Exercise the API and browser journey against local PostgreSQL
+        env:
+          APP_ORIGIN: http://127.0.0.1:3247
+        run: |
+          node_modules/.bin/next start -H 127.0.0.1 -p 3247 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 1 "$APP_ORIGIN/health"
+          node scripts/smoke.mjs "$APP_ORIGIN"
+          SESSION_TEST_DATABASE="$DATABASE_URL" node scripts/sessions.mjs "$APP_ORIGIN"
+          REPORT_TEST_DATABASE="$DATABASE_URL" node --import tsx scripts/reports.ts "$APP_ORIGIN"
+          node --import tsx scripts/journey.ts "$APP_ORIGIN"
+          node scripts/browser.mjs "$APP_ORIGIN"
+          node --import tsx scripts/prune-sessions.ts
+          npx tsx prisma/verify.ts

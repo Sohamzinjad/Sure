@@ -1,6 +1,6 @@
 # System architecture
 
-Target for P0. The homepage and catalogue API query Neon Postgres at request time. Health is a process check.
+P0 implementation. The homepage and catalogue API query Neon Postgres at request time. Health is a process check.
 
 The Next.js Node runtime reuses a Prisma client with the pg adapter and pooled DATABASE_URL. Migrations use DATABASE_URL_UNPOOLED with a DATABASE_URL fallback for local Postgres. Only the seeded demo owner supplies public profile IDs. For example, a seeded rahul-v1 report makes Rahul’s local name and scenario visible. A report belonging to a browser session cannot add a catalogue entry. No balances or session data are returned.
 
@@ -35,7 +35,7 @@ flowchart TD
 
 ### Module 4.6 • Utilisation v1
 
-The [engine](../src/lib/utilisation.ts) takes report accounts in memory. Reject duplicate IDs across all account types before selecting cards. Each excluded card keeps a reason and null percentage. Only eligible cards contribute to both sums. Classify with integer cross-products before rounding. For example, 49.99999% rounds to 50% but remains MODERATE. Future recommendations must use the exact band. The current REST shape carries only percentages, so exposing reasons and bands in the UI will require a contract decision.
+The [engine](../src/lib/utilisation.ts) takes report accounts in memory. Reject duplicate IDs across all account types before selecting cards. Each excluded card keeps a reason and null percentage. Only eligible cards contribute to both sums. Classify with integer cross-products before rounding. For example, 49.99999% rounds to 50% but remains MODERATE. Recommendations use the exact band. The current REST shape carries only percentages, so exposing reasons and bands in the UI will require a contract decision.
 
 A simulation validates the request, copies the selected account with a reduced balance and runs the same calculation again. This takes O(n) time and O(n) space including the result, ID set and hypothetical accounts. The HTTP handler still needs to verify ownership. Run the [dry run](../scripts/utilisation.ts) with the README command.
 
@@ -46,6 +46,92 @@ A simulation validates the request, copies the selected account with a reduced b
 Count one observation per supplied account-month across recognised individual accounts of all statuses. DPD zero counts as on time and positive DPD produces dated evidence. Null DPD affects only the unknown count and coverage. Punctuality divides on-time periods by observed periods. Coverage divides observed periods by supplied periods. Unlisted months are outside the denominator. Empty denominators yield null. Percentages round to two decimals.
 
 Read overduePaise independently for the same eligible accounts. A positive amount flags the account, zero clears the flag and null puts it in the unknown list. Resolve amounts and dates from the original account snapshot for display. Keep unfamiliar accounts for discrepancy review. Sort historical evidence by period and ID for reproducible results.
+
+### Module 4.6.3 • Credit age and mix v1
+
+[Credit age and mix](../src/lib/credit-age.ts) uses active, recognised, individually owned accounts. Check every account for unique IDs and valid dates with openedOn ≤ reportedOn ≤ reportDate whenever the opening date is known. Use UTC calendar days and the report date for a reproducible calculation.
+
+Count completed months by subtracting year and month coordinates, then subtract one if the monthly anniversary is still ahead. Clamp the original opening day to the last day of the target month. A 31 January opening reaches one month on 28 February in 2025 and two on 31 March. Reusing the February day for March would overcount.
+
+The maximum and minimum ages are the oldest and newest. Round the mean of known ages to two decimal places. Track missing dates separately. Security classification comes from the secured flag independently of the opening date. Priya’s recognised home loan contributes to secured and unknownAge. Her unfamiliar loan stays outside both calculations for discrepancy review. The single scan is O(n) in time and uses O(n) space for duplicate detection.
+
+### Module 4.6.4 • Credit enquiries v1
+
+[The enquiry engine](../src/lib/credit-enquiries.ts) reads one snapshot in memory. Subtract six UTC calendar months from the report date and clamp to the target month’s last day. Exclude this cutoff and include the report date. For 22 December 2026 the first included day is 23 June. For 31 August 2024 the cutoff is 29 February.
+
+Validate all rows before accepting a result. Reject invalid dates, unknown kinds, future entries and repeated enquiry IDs, even outside the window. Distinct IDs can represent separate events at one lender on one day. Use the supplied HARD or SOFT classification. Count both separately and sort recent hard enquiry IDs by day and ID for reproducible evidence.
+
+The v1 demo threshold of four recent hard enquiries triggers a review prompt only. This is an illustrative product decision without any predicted score impact. The recommendation engine can use the count, dates and IDs to explain the prompt. Update the rule version if the threshold changes after release. Scanning n records and sorting h recent hard entries takes O(n + h log h) time and O(n) space.
+
+### Module 4.6.5 • Credit report discrepancies v1
+
+[The detector](../src/lib/discrepancies.ts) inspects account fields across all ownership and status categories. It rejects structurally invalid input such as repeated IDs, negative money and impossible date order. Missing nullable fields go into dataGaps. A null recognition field means unknown. Only explicit false triggers an unfamiliar-account review. Missing DPD remains in payment coverage.
+
+Review flags include explicit non-recognition, closed accounts with positive balance or overdue, active cards with zero limits and active accounts last updated more than 60 UTC calendar days before the report. The freshness threshold is a demo choice. It makes no assertion about reporting deadlines. Over-limit balances alone are valid.
+
+To find possible duplicates, group distinct IDs by lender (case and whitespace normalised), account type, ownership, known opening day and exact known balance. Cards also require an equal positive limit. Emit one finding per matching group. Two legitimate accounts can match, and duplicates with differing balances can escape detection. Never merge, suppress or edit entries automatically. Sorting a parsed copy by ID gives stable evidence order, with O(n log n) time and O(n) space. Recommendation priority belongs to Module 4.7.
+
+Priya’s Hill Finance account requires verification and lacks an opening date and overdue amount. River Bank lacks an opening date and has a reported ₹25,000 overdue. Only the payment engine flags that obligation. No external verification or dispute submission occurs.
+
+### Module 4.7 • Combined analysis and ranked recommendations v1
+
+[analyseReport](../src/lib/analysis.ts) consumes one owned DEMO snapshot with UUIDs, dates, BigInt paise, nested payments and enquiries. The server loads it and enforces ownership. Each engine evaluates the same snapshot. Stable card ordering, the report date and the shared rule version make repeat runs reproducible. A validation error stops the run. The result uses JSON-safe values and contains no generated ID or wall clock time.
+
+[rankRecommendations](../src/lib/recommendations.ts) emits evidence, reason and action for each match. Rule order controls rank, with ascending account ID within each rule. Grouped findings use the first sorted ID. Assign consecutive ranks starting at one after applying exclusions. Severity communicates urgency. Changing a threshold or priority after release requires a new rule version.
+
+| Order | Severity | Trigger and scope |
+|---|---|---|
+| 1 | HIGH | CURRENT_OVERDUE per active recognised individual account with positive reported arrears. Confirm with the lender. |
+| 2 | HIGH | UNRECOGNISED_ACCOUNT per explicit denial. Verify ownership. |
+| 3 | MEDIUM | HIGH_UTILISATION per eligible card at or above 50% before rounding. Suppress simulation prompts on any flagged or overdue card. |
+| 4 | MEDIUM | LATE_HISTORY once for all historical delays, using known observations only. |
+| 5 | LOW | ENQUIRY_REVIEW once when the enquiry engine flags four or more hard enquiries. |
+| 6–9 | LOW | Verify possible duplicates, closed accounts with amounts, zero limits and stale reporting in that order. |
+| 10 | LOW | LIMITED_HISTORY for a report with no accounts, even if enquiries exist. |
+
+Keep weighted utilisation in the metrics and avoid a second aggregate prompt. Preserve uncertain or missing information in the metrics. Never infer a repayment obligation from a historical delay. Age and mix describe the report and do not generate offers to borrow. An empty recommendation list is valid.
+
+In the synthetic walkthrough Rahul gets a simulation suggestion then a reminder. Priya gets River Bank overdue verification before Hill Finance ownership verification. Sneha gets an explanation of unavailable history. No records are written.
+
+### Module 4.8.1 • Anonymous demo sessions
+
+[Session handlers](../src/app/api/v1/session/route.ts) use the existing DemoSession model. An anonymous cookie authenticates possession of one session. Anyone with a valid copy has that session’s access until expiry or revocation. It establishes no real-world identity. Keep health and the catalogue public. No password, identity fields, OAuth or new database tables are involved.
+
+1. Validate the configured origin for writes and read the bounded JSON body before creating anything. Use the configured scheme for Secure. Only local loopback permits HTTP.
+2. Generate 32 random bytes and encode with base64url. Return the opaque value exclusively via the host-only sc_demo cookie. Store SHA-256 of the encoded value and a fixed 24-hour expiry. Session IDs and digests stay server-side.
+3. Hash the presented cookie and look up the unique digest. Reject at or after expiry. The runtime Prisma connection requests UTC to keep PostgreSQL timestamp reads and writes consistent. An independent PostgreSQL check compares the stored instant with the response and forces expiry.
+4. Logout expires the matching row before clearing the browser cookie. A failed database write returns 503. Daily pruning is a separate operational task, independent of the expiry check. It excludes the reserved fixture owner.
+5. On report reads, restrict queries by resource ID, authenticated session ID and live expiry. Authentication alone grants no access to a particular report.
+
+The process-wide creation budget allows 60 attempts per minute. A restart resets the counter and separate instances have separate budgets. It is a local safeguard. Per-client limiting needs a trusted client key and shared storage before hosting. Two simultaneous initial requests without a cookie can create independent sessions. The UI disables selection during creation.
+
+### Module 4.8.2 • Immutable report snapshots
+
+The [report POST](../src/app/api/v1/reports/route.ts) validates origin, body size, JSON and the profile allowlist before opening a Prisma transaction. The session helper uses that transaction for lookup or creation. A failure therefore rolls back a first-time owner together with the report. A prepared response and cookie are sent only after commit.
+
+1. [The repository](../src/lib/reports.ts) locks the authenticated DemoSession row using a parameterised SELECT FOR UPDATE and checks expiry after acquiring the lock. A competing logout either precedes this check or waits for the transaction to finish.
+2. Under READ COMMITTED the subsequent lookup can see the preceding transaction’s committed report. The compound unique key (sessionId, profileId) protects against duplicates. All profile creations for one owner briefly queue behind this lock. Different owners lock different rows.
+3. A hit reads stored facts. A miss uses one Prisma nested create for the report, accounts, their monthly payments and report enquiries. The server assigns IDs and foreign keys. A changed fixture requires a new versioned profile key.
+4. Return only contract fields, with sorted children, UTC dates and decimal paise strings. Validate chronology and the response shape before commit. Errors abort the transaction. A lost response can be retried using the original session cookie.
+
+Immutability is an application guarantee. No update path is exposed and simulations remain separate. Direct SQL with write privileges can still alter rows. Expired-owner cleanup intentionally cascades to dependent data. The ten-request test uses an established session, since simultaneous first requests without a cookie have no shared owner.
+
+### Modules 4.8.3–4.8.7 • Owned reads, analysis and simulation
+
+1. [Private request handling](../src/lib/private-api.ts) checks write origin, requires a live session and validates UUIDs. The [repository](../src/lib/owned.ts) filters by session, expiry and DEMO source in the query. Analysis access follows the parent report. Foreign and missing resources have the same response.
+2. POST analysis accepts only an empty object. Lock the owner and check expiry again. Read the stored result for the report and active version, or compute all factors from the saved snapshot. One nested write persists metrics with ranked recommendation rows. Validate the complete response inside the transaction, then return 201 with Location after commit. Concurrent retries return 200 with the same ID and timestamp. The database unique key is a second safeguard.
+3. GET analysis reads by analysis ID with explicit rank ordering. Replaying the same version does no new calculation. Keep response schemas compatible when introducing future versions.
+4. Simulation takes the card from the owned report and uses integer paise. It performs no database write. The comparison always begins at the original balance, even after a successful scenario.
+
+### Module 4.9 • Browser journey
+
+The server renders the public catalogue. Cookie presence controls visibility of the logout button on reload. Every private API authenticates independently. Selection requests the report before analysis so a failed analysis can be retried using the existing snapshot. Refresh reads both saved resources. Expiry returns to selection. Switching unmounts the simulator and discards its input. No report or cookie is copied into browser storage by the app.
+
+The dashboard separates dated facts, prioritised actions and hypothetical results. Unknown DPD remains visible beside the observation count. Text accompanies charts and status colours. Keyboard users can open a recommendation directly into the amount field. Font files and illustrations are local.
+
+### Modules 4.10.1–4.10.4 • Measurement and verification
+
+Session storage holds only allowlisted counters and a per-tab variant. Exposure uses viewport intersection once per recommendation or eligible prompt per profile opening. A successful simulation increments usage every time and completion only once after exposure. Refresh preserves that distinction. Blocked storage falls back to the generic prompt and suppresses counters. See [test procedure, limits and pre-release work](verification.md).
 
 ## Entity relationships
 
@@ -119,7 +205,7 @@ erDiagram
 
 [Schema](../prisma/schema.prisma) defines nullability and indexes. [Initial SQL](../prisma/migrations/202612220001_init/migration.sql) adds checks for nonnegative money, month starts, DPD, date order, demo score bounds and positive ranks. Session deletion cascades through all branches. Payment represents an account-month observation, never a transaction.
 
-## Threat model and required controls before enabling writes
+## Threat model and deployment controls
 
 - A guessed UUID must yield the same 404 as a missing row. Scope every report query by authenticated session and expiry. Scope analysis through its report and account through the requested report. Test with two cookies and a mismatched account.
 - Reject cross-origin writes, unknown fields, oversized requests and unrecognised fixture keys. Limit creation per client and session. Use short-lived opaque cookies and store only token digests. Delete expired browser sessions daily, excluding the reserved expired-fixture-owner seed. Require HTTPS and encrypted database storage for hosted use.

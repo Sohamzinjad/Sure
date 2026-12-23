@@ -1,0 +1,135 @@
+import { z } from "zod";
+
+const id = z.uuid();
+const count = z.int().nonnegative();
+const pct = z.number().nonnegative().nullable();
+const money = z.string().regex(/^(0|[1-9]\d{0,17})$/);
+const text = z.string().min(1);
+const date = z.iso.date();
+const profileId = z.enum(["rahul-v1", "priya-v1", "sneha-v1"]);
+const source = z.literal("DEMO");
+export const health = z.strictObject({ status: z.literal("ok") });
+export const profiles = z.strictObject({
+  source,
+  items: z.array(z.strictObject({ profileId, name: text, scenario: text })),
+});
+export const createReport = z.strictObject({ profileId });
+export const createAnalysis = z.strictObject({});
+export const account = z.strictObject({
+  id,
+  lender: text,
+  type: z.enum(["CARD", "HOME_LOAN", "PERSONAL_LOAN"]),
+  status: z.enum(["ACTIVE", "CLOSED", "SETTLED", "WRITTEN_OFF"]),
+  ownership: z.enum(["INDIVIDUAL", "JOINT", "GUARANTOR"]),
+  secured: z.boolean().nullable(),
+  recognised: z.boolean().nullable(),
+  openedOn: date.nullable(),
+  reportedOn: date,
+  limitPaise: money.nullable(),
+  balancePaise: money.nullable(),
+  overduePaise: money.nullable(),
+  payments: z.array(
+    z.strictObject({ period: date.regex(/-01$/), dpd: count.nullable() }),
+  ),
+});
+export const report = z.strictObject({
+  id,
+  profileId,
+  source,
+  bureau: text,
+  modelVersion: text.nullable(),
+  score: z.int().min(300).max(900).nullable(),
+  reportDate: date,
+  accounts: z.array(account),
+  enquiries: z.array(
+    z.strictObject({
+      id,
+      kind: z.enum(["HARD", "SOFT"]),
+      lender: text,
+      madeOn: date,
+    }),
+  ),
+});
+const utilisation = z.strictObject({
+  overallPct: pct,
+  cards: z.array(z.strictObject({ accountId: id, pct })),
+});
+export const paymentMetrics = z.strictObject({
+  observedPeriods: count,
+  unknownPeriods: count,
+  onTimePct: z.number().min(0).max(100).nullable(),
+  overdueAccountIds: z.array(id),
+  unknownOverdueAccountIds: z.array(id),
+  onTimePeriods: count,
+  latePeriods: count,
+  coveragePct: z.number().min(0).max(100).nullable(),
+  delays: z.array(
+    z.strictObject({
+      accountId: id,
+      period: date.regex(/-01$/),
+      dpd: z.int().positive(),
+    }),
+  ),
+});
+export const analysis = z.strictObject({
+  id,
+  reportId: id,
+  source,
+  reportDate: date,
+  ruleVersion: text,
+  createdAt: z.iso.datetime(),
+  metrics: z.strictObject({
+    utilisation,
+    ...paymentMetrics.shape,
+    oldestMonths: count.nullable(),
+    newestMonths: count.nullable(),
+    averageMonths: z.number().nonnegative().nullable(),
+    secured: count,
+    unsecured: count,
+    unknownSecurity: count,
+    recentHardEnquiries: count,
+    unrecognisedAccountIds: z.array(id),
+  }),
+  recommendations: z.array(
+    z.strictObject({
+      rank: z.int().positive(),
+      ruleId: text,
+      severity: z.enum(["HIGH", "MEDIUM", "LOW"]),
+      evidence: z.strictObject({
+        accountIds: z.array(id),
+        metric: text,
+        value: z.union([text, z.number(), z.boolean()]),
+      }),
+      reason: text,
+      action: text,
+    }),
+  ),
+});
+export const simulate = z.strictObject({
+  reportId: id,
+  accountId: id,
+  repaymentPaise: money.refine((value) => value !== "0"),
+});
+export const simulation = z.strictObject({
+  reportId: id,
+  accountId: id,
+  reportDate: date,
+  ruleVersion: text,
+  simulated: z.literal(true),
+  before: utilisation,
+  after: utilisation,
+});
+export const apiError = z.strictObject({
+  error: z.strictObject({
+    code: z.enum([
+      "INVALID_REQUEST",
+      "SESSION_REQUIRED",
+      "FORBIDDEN",
+      "NOT_FOUND",
+      "INVALID_REPAYMENT",
+      "RATE_LIMITED",
+      "INTERNAL",
+    ]),
+    message: text,
+  }),
+});

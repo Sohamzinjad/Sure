@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:5433:5432"]
+    environment:
+      POSTGRES_USER: scorecoach
+      POSTGRES_PASSWORD: local_demo
+      POSTGRES_DB: scorecoach
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "scorecoach"]
+      interval: 2s
+      retries: 15
+    volumes:
+      - scorecoach:/var/lib/postgresql/data
+volumes:
+  scorecoach:

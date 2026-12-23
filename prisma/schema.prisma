@@ -1,0 +1,130 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum AccountType {
+  CARD
+  HOME_LOAN
+  PERSONAL_LOAN
+}
+
+enum AccountStatus {
+  ACTIVE
+  CLOSED
+  SETTLED
+  WRITTEN_OFF
+}
+
+enum Ownership {
+  INDIVIDUAL
+  JOINT
+  GUARANTOR
+}
+
+enum EnquiryKind {
+  HARD
+  SOFT
+}
+
+enum Severity {
+  HIGH
+  MEDIUM
+  LOW
+}
+
+model DemoSession {
+  id          String   @id @default(uuid()) @db.Uuid
+  tokenDigest String   @unique
+  expiresAt   DateTime @db.Timestamptz(3)
+  reports     Report[]
+
+  @@index([expiresAt])
+}
+
+model Report {
+  id           String      @id @default(uuid()) @db.Uuid
+  sessionId    String      @db.Uuid
+  session      DemoSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  profileId    String
+  source       String      @default("DEMO")
+  bureau       String
+  modelVersion String?
+  score        Int?
+  reportDate   DateTime    @db.Date
+  accounts     Account[]
+  enquiries    Enquiry[]
+  analyses     Analysis[]
+
+  @@unique([sessionId, profileId])
+  @@index([sessionId, reportDate])
+}
+
+model Account {
+  id           String        @id @default(uuid()) @db.Uuid
+  reportId     String        @db.Uuid
+  report       Report        @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  lender       String
+  type         AccountType
+  status       AccountStatus
+  ownership    Ownership
+  secured      Boolean?
+  recognised   Boolean?
+  openedOn     DateTime?     @db.Date
+  reportedOn   DateTime      @db.Date
+  limitPaise   BigInt?
+  balancePaise BigInt?
+  overduePaise BigInt?
+  payments     Payment[]
+
+  @@index([reportId])
+}
+
+model Payment {
+  accountId String   @db.Uuid
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  period    DateTime @db.Date
+  dpd       Int?
+
+  @@id([accountId, period])
+}
+
+model Enquiry {
+  id       String      @id @default(uuid()) @db.Uuid
+  reportId String      @db.Uuid
+  report   Report      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  kind     EnquiryKind
+  lender   String
+  madeOn   DateTime    @db.Date
+
+  @@index([reportId, madeOn])
+}
+
+model Analysis {
+  id              String           @id @default(uuid()) @db.Uuid
+  reportId        String           @db.Uuid
+  report          Report           @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  ruleVersion     String
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  metrics         Json
+  recommendations Recommendation[]
+
+  @@unique([reportId, ruleVersion])
+}
+
+model Recommendation {
+  analysisId String   @db.Uuid
+  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  rank       Int
+  ruleId     String
+  severity   Severity
+  evidence   Json
+  reason     String
+  action     String
+
+  @@id([analysisId, rank])
+}

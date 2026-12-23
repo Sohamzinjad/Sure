@@ -4,7 +4,7 @@ Understand your credit. Improve your habits. Borrow smarter.
 
 An independent portfolio prototype for prospective borrowers. All profiles are fictional. The first release should help someone identify one issue worth checking and explore a repayment without altering a report.
 
-**Module 4 • 22 December 2026** — Design and initialisation complete. The homepage and API list three synthetic profiles backed by Neon Postgres. Health and profile listing work. The remaining routes, session handling, calculations, dashboard and analytics are planned.
+**Module 4 • 22 December 2026** — Design and initialisation complete. The homepage and API list three synthetic profiles backed by Neon Postgres. Health and profile listing work. Utilisation, repayment simulation and payment history work in memory. The remaining routes, session handling, other credit metrics, dashboard and analytics are planned.
 
 [Release criteria](docs/mvp.md) · [Architecture, decisions and ER diagram](docs/architecture.md) · [REST contracts](docs/api.md) · [Prisma schema](prisma/schema.prisma)
 
@@ -45,7 +45,9 @@ The example credentials are for local development only. Check DATABASE_URL befor
 ## Delivery order
 
 1. **Done** — MVP boundary, architecture, contracts, migration, fixtures, basic routes and CI configuration.
-2. **Next** — Test weighted utilisation and repayment as pure TypeScript functions. Then add payment, age, enquiry and discrepancy rules, ranking, session isolation and REST persistence.
+2. **Module 4.6** — [Weighted utilisation and repayment](src/lib/utilisation.ts) implemented. Run `npm test -- src/lib/utilisation.test.ts` for the focused tests or `npx tsx scripts/utilisation.ts` for the synthetic walkthrough. Both work offline with installed dependencies.
+   - **Module 4.6.2** — [Payment history and DPD](src/lib/payment-history.ts) implemented. Run `npm test -- src/lib/payment-history.test.ts` or `node --import tsx scripts/payment-history.ts` for Rahul’s cumulative dry run. His two known periods give 50% punctuality and 66.67% coverage across three supplied records. His reported overdue amount is zero.
+   - **Next** — Add age, credit mix, enquiry and discrepancy rules, ranking, session isolation and REST persistence.
 3. Build keyboard-accessible profile selection, dashboard and simulator. Exercise loading, unavailable and error states.
 4. Verify event filtering, add a feature flag, test the full journey and measure performance. Review before deployment. Prepare a short demo and trade-off discussion.
 

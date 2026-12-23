@@ -1,0 +1,12 @@
+node_modules/
+.next/
+.env*
+!.env.example
+*.tsbuildinfo
+coverage/
+.DS_Store
+src/generated/
+.local/
+*.log
+next-env.d.ts
+.neon

@@ -816,13 +816,17 @@ export function LoanTools({
                 <h3>
                   {negRes.eligibility.status === "RESOLVE_FIRST"
                     ? "Resolve report issues first"
-                    : "Ready to review before sending"}
+                    : negRes.eligibility.status === "BUILD_FIRST"
+                      ? "Build credit profile first"
+                      : "Ready to review before sending"}
                 </h3>
                 <span
                   className={
                     negRes.eligibility.status === "RESOLVE_FIRST"
                       ? "severity HIGH"
-                      : "severity READY"
+                      : negRes.eligibility.status === "BUILD_FIRST"
+                        ? "severity MEDIUM"
+                        : "severity READY"
                   }
                 >
                   {negRes.eligibility.status} · {negRes.negotiationVersion}

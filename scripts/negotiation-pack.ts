@@ -22,7 +22,7 @@ for (const profileId of ["rahul-v1", "priya-v1", "sneha-v1"] as const) {
   console.log(
     `${profileId}: eligibility=${pack.eligibility.status} strengths=${pack.strengths.length} ladder=${pack.savingsLadder.length} email=${Boolean(pack.email)}`,
   );
-  if (pack.eligibility.status === "RESOLVE_FIRST") {
+  if (pack.eligibility.status !== "ELIGIBLE") {
     console.log(`  reason: ${pack.eligibility.reason}`);
   } else {
     for (const s of pack.strengths) console.log(`  + ${s}`);
@@ -36,3 +36,40 @@ for (const profileId of ["rahul-v1", "priya-v1", "sneha-v1"] as const) {
   }
   console.log();
 }
+
+const reportDate = new Date("2026-12-22T00:00:00Z");
+const strong = {
+  id: "00000007-0000-4000-8000-000000000001",
+  source: "DEMO" as const,
+  reportDate,
+  accounts: [
+    {
+      id: "00000007-0000-4000-8000-000000000002",
+      lender: "Prime Bank",
+      type: "CARD" as const,
+      status: "ACTIVE" as const,
+      ownership: "INDIVIDUAL" as const,
+      secured: false,
+      recognised: true,
+      openedOn: new Date("2022-12-01T00:00:00Z"),
+      reportedOn: reportDate,
+      limitPaise: 10000000n,
+      balancePaise: 1500000n,
+      overduePaise: 0n,
+      payments: [
+        { period: new Date("2026-10-01T00:00:00Z"), dpd: 0 },
+        { period: new Date("2026-11-01T00:00:00Z"), dpd: 0 },
+      ],
+    },
+  ],
+  enquiries: [],
+};
+const strongPack = buildNegotiationPack({
+  analysis: analyseReport(strong),
+  snapshot: strong,
+  input: { ...input, bankName: "Example Bank" },
+});
+console.log(
+  `strong-synthetic: eligibility=${strongPack.eligibility.status} strengths=${strongPack.strengths.length} ladder=${strongPack.savingsLadder.length} email=${Boolean(strongPack.email)}`,
+);
+for (const s of strongPack.strengths) console.log(`  + ${s}`);

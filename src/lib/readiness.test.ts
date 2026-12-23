@@ -3,6 +3,7 @@ import { analyseReport, type Snapshot } from "./analysis";
 import { demoSnapshot } from "./demo-snapshot";
 import { calculateFoir } from "./foir";
 import { buildReadiness, readinessVersion } from "./readiness";
+import { calculateUtilisation, simulateRepayment } from "./utilisation";
 
 const uuid = (n: number) =>
   `00000009-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -67,8 +68,9 @@ describe("buildReadiness", () => {
     const byId = Object.fromEntries(res.gates.map((g) => [g.id, g]));
     expect(byId.NO_CURRENT_OVERDUE.status).toBe("READY");
     expect(byId.UTILISATION_UNDER_30.status).toBe("NOT_YET");
-    // ₹80,000 − ₹30,000 = ₹50,000 (5000000 paise)
-    expect(byId.UTILISATION_UNDER_30.repaymentTo30Paise).toBe("5000000");
+    // Strictly under 30%: maxBalance = ceil(30 * 10000000 / 100) - 1 = 2999999 -> minRepay = 5000001 (₹50,000.01)
+    expect(byId.UTILISATION_UNDER_30.repaymentTo30Paise).toBe("5000001");
+    expect(byId.UTILISATION_UNDER_30.evidence).toContain("₹50,000.01");
     expect(byId.ENQUIRIES_UNDER_THRESHOLD.status).toBe("READY");
     expect(byId.NO_UNVERIFIED_ACCOUNTS.status).toBe("READY");
     expect(byId.FOIR_COMFORTABLE.status).toBe("NEEDS_INPUT");
@@ -200,6 +202,73 @@ describe("buildReadiness", () => {
     const gate = r2.gates.find((g) => g.id === "UTILISATION_UNDER_30");
     expect(gate?.status).toBe("NOT_YET");
     expect(gate?.repaymentTo30Paise).toBe("1");
+  });
+
+  it("produces a repayment verified strictly LOW via simulateRepayment while one paisa less is not LOW", () => {
+    for (const [limit, balance] of [
+      [10000000n, 8000000n], // Rahul: ₹1L limit, ₹80k balance
+      [10001n, 5000n], // non-exact limit
+      [10000n, 3000n], // exact 30.00%
+    ] as const) {
+      const reportDate = new Date("2026-12-22T00:00:00Z");
+      const snap: Snapshot = {
+        id: uuid(30),
+        source: "DEMO",
+        reportDate,
+        accounts: [
+          {
+            id: uuid(31),
+            lender: "Verify Bank",
+            type: "CARD",
+            status: "ACTIVE",
+            ownership: "INDIVIDUAL",
+            secured: false,
+            recognised: true,
+            openedOn: new Date("2022-01-01T00:00:00Z"),
+            reportedOn: reportDate,
+            limitPaise: limit,
+            balancePaise: balance,
+            overduePaise: 0n,
+            payments: [],
+          },
+        ],
+        enquiries: [],
+      };
+      const res = buildReadiness({
+        analysis: analyseReport(snap),
+        snapshot: snap,
+      });
+      const minRepay = res.gates.find(
+        (g) => g.id === "UTILISATION_UNDER_30",
+      )!.repaymentTo30Paise!;
+      const repayBig = BigInt(minRepay);
+
+      // Apply exact suggested repayment through simulateRepayment
+      const simAtMin = simulateRepayment(snap, {
+        reportId: snap.id,
+        accountId: snap.accounts[0].id,
+        repaymentPaise: minRepay,
+      });
+      expect(simAtMin.simulated).toBe(true);
+      const afterMinBand = calculateUtilisation([
+        { ...snap.accounts[0], balancePaise: balance - repayBig },
+      ]).overallBand;
+      expect(afterMinBand).toBe("LOW");
+
+      // One paisa less must NOT be LOW
+      const afterOneLessBand = calculateUtilisation([
+        { ...snap.accounts[0], balancePaise: balance - (repayBig - 1n) },
+      ]).overallBand;
+      expect(afterOneLessBand).not.toBe("LOW");
+      if (repayBig > 1n) {
+        const simOneLess = simulateRepayment(snap, {
+          reportId: snap.id,
+          accountId: snap.accounts[0].id,
+          repaymentPaise: (repayBig - 1n).toString(),
+        });
+        expect(simOneLess.after.overallPct).toBeGreaterThanOrEqual(30);
+      }
+    }
   });
 
   it("walks month-end clamping correctly when computing earliest enquiry drop-off date", () => {

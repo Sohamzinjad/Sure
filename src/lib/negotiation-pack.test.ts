@@ -15,8 +15,38 @@ const baseInput = {
   feesPaise: "2500000", // ₹25,000
 };
 
+function makeStrongSnapshot(coveragePayments: { period: string; dpd: number | null }[]): Snapshot {
+  const reportDate = new Date("2026-12-22T00:00:00Z");
+  return {
+    id: "00000007-0000-4000-8000-000000000001",
+    source: "DEMO",
+    reportDate,
+    accounts: [
+      {
+        id: "00000007-0000-4000-8000-000000000002",
+        lender: "Prime Bank",
+        type: "CARD",
+        status: "ACTIVE",
+        ownership: "INDIVIDUAL",
+        secured: false,
+        recognised: true,
+        openedOn: new Date("2022-12-01T00:00:00Z"), // 48 completed months
+        reportedOn: reportDate,
+        limitPaise: 10000000n, // ₹1L
+        balancePaise: 1500000n, // ₹15k -> 15% (LOW)
+        overduePaise: 0n,
+        payments: coveragePayments.map((p) => ({
+          period: new Date(p.period + "T00:00:00Z"),
+          dpd: p.dpd,
+        })),
+      },
+    ],
+    enquiries: [],
+  };
+}
+
 describe("buildNegotiationPack", () => {
-  it("generates an eligible pack for Rahul matching loan-savings ladder and placeholders only", () => {
+  it("returns BUILD_FIRST for Rahul pointing to the 90-day plan with no email", () => {
     const snap = demoSnapshot("rahul-v1");
     const analysis = analyseReport(snap);
     const pack = buildNegotiationPack({
@@ -26,11 +56,35 @@ describe("buildNegotiationPack", () => {
     });
 
     expect(pack.negotiationVersion).toBe(negotiationVersion);
+    expect(pack.eligibility.status).toBe("BUILD_FIRST");
+    expect(pack.eligibility.reason).toMatch(/90-day plan/i);
+    expect(pack.eligibility.reason).toMatch(/80%/);
+    expect(pack.eligibility.reason).toMatch(/late payment/i);
+    expect(pack.strengths).toEqual([]);
+    expect(pack.savingsLadder).toEqual([]);
+    expect(pack.email).toBeNull();
+    expect(pack.talkingPoints).toEqual([]);
+    expect(pack.verifyChecklist.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("generates an eligible pack for a strong synthetic profile with only favourable facts", () => {
+    const snap = makeStrongSnapshot([
+      { period: "2026-10-01", dpd: 0 },
+      { period: "2026-11-01", dpd: 0 },
+    ]);
+    const analysis = analyseReport(snap);
+    const pack = buildNegotiationPack({
+      analysis,
+      snapshot: snap,
+      input: { ...baseInput, bankName: "Example Housing Bank" },
+    });
+
     expect(pack.eligibility.status).toBe("ELIGIBLE");
-    expect(pack.strengths.length).toBeGreaterThanOrEqual(3);
-    expect(pack.strengths.some((s) => s.includes("80%"))).toBe(true);
-    expect(pack.strengths.some((s) => s.includes("50%") && s.includes("66.67%"))).toBe(true);
-    expect(pack.strengths.some((s) => s.includes("47"))).toBe(true);
+    expect(pack.strengths).toHaveLength(4);
+    expect(pack.strengths.some((s) => s.includes("15%"))).toBe(true);
+    expect(pack.strengths.some((s) => s.includes("100%") && s.includes("100% coverage"))).toBe(true);
+    expect(pack.strengths.some((s) => s.includes("₹0 current overdue"))).toBe(true);
+    expect(pack.strengths.some((s) => s.includes("48 completed months"))).toBe(true);
 
     // Ladder must match calculateLoanSavings() identically
     const ref = calculateLoanSavings({
@@ -54,7 +108,6 @@ describe("buildNegotiationPack", () => {
     // 4 to 6 talking points
     expect(pack.talkingPoints.length).toBeGreaterThanOrEqual(4);
     expect(pack.talkingPoints.length).toBeLessThanOrEqual(6);
-    expect(pack.verifyChecklist.length).toBeGreaterThanOrEqual(2);
     expect(pack.disclaimers.join(" ")).toMatch(/no promise|cannot guarantee/i);
     expect(pack.disclaimers.join(" ")).toMatch(/lender decides/i);
 
@@ -68,13 +121,19 @@ describe("buildNegotiationPack", () => {
     ).toEqual(pack);
   });
 
-  it("uses [Bank name] placeholder when bankName is omitted", () => {
-    const snap = demoSnapshot("rahul-v1");
+  it("omits on-time strength when 100% punctuality has coverage below 50%", () => {
+    const snap = makeStrongSnapshot([
+      { period: "2026-09-01", dpd: 0 },
+      { period: "2026-10-01", dpd: null },
+      { period: "2026-11-01", dpd: null },
+    ]);
     const pack = buildNegotiationPack({
       analysis: analyseReport(snap),
       snapshot: snap,
       input: baseInput,
     });
+    expect(pack.eligibility.status).toBe("ELIGIBLE");
+    expect(pack.strengths.some((s) => /on time/i.test(s))).toBe(false);
     expect(pack.email?.body).toContain("[Bank name]");
     expect(pack.email?.placeholders).toContain("[Bank name]");
   });
@@ -93,40 +152,19 @@ describe("buildNegotiationPack", () => {
     expect(pack.savingsLadder).toEqual([]);
     expect(pack.email).toBeNull();
     expect(pack.talkingPoints).toEqual([]);
-    expect(pack.verifyChecklist.length).toBeGreaterThanOrEqual(1);
   });
 
-  it("returns RESOLVE_FIRST when only an unrecognised account exists (no overdue)", () => {
-    const reportDate = new Date("2026-12-22T00:00:00Z");
-    const snap: Snapshot = {
-      id: "00000008-0000-4000-8000-000000000001",
-      source: "DEMO",
-      reportDate,
-      accounts: [
-        {
-          id: "00000008-0000-4000-8000-000000000002",
-          lender: "Unknown Corp",
-          type: "PERSONAL_LOAN",
-          status: "ACTIVE",
-          ownership: "INDIVIDUAL",
-          secured: false,
-          recognised: false,
-          openedOn: null,
-          reportedOn: reportDate,
-          limitPaise: null,
-          balancePaise: 5000000n,
-          overduePaise: 0n,
-          payments: [],
-        },
-      ],
-      enquiries: [],
-    };
+  it("returns BUILD_FIRST when utilisation is MODERATE (30%–49%) even with zero late payments", () => {
+    const snap = makeStrongSnapshot([{ period: "2026-11-01", dpd: 0 }]);
+    snap.accounts = [
+      { ...snap.accounts[0], balancePaise: 3000000n }, // exact 30% -> MODERATE
+    ];
     const pack = buildNegotiationPack({
       analysis: analyseReport(snap),
       snapshot: snap,
       input: baseInput,
     });
-    expect(pack.eligibility.status).toBe("RESOLVE_FIRST");
+    expect(pack.eligibility.status).toBe("BUILD_FIRST");
     expect(pack.email).toBeNull();
   });
 

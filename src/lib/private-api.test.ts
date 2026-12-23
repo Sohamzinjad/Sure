@@ -363,6 +363,7 @@ test("negotiation-pack endpoint enforces session, origin, ownership and strict b
   expect(ok.headers.get("cache-control")).toBe("no-store");
   const body = await ok.json();
   expect(body.negotiationVersion).toBe("negotiation-v1");
-  expect(body.eligibility.status).toBe("ELIGIBLE");
-  expect(body.email.subject).toContain("[Loan account number]");
+  expect(body.eligibility.status).toBe("BUILD_FIRST");
+  expect(body.email).toBeNull();
+  expect(body.eligibility.reason).toMatch(/90-day plan/i);
 });

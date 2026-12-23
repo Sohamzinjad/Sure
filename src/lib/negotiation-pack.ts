@@ -7,6 +7,7 @@ import {
 } from "./contracts";
 import { money } from "./display-money";
 import { calculateLoanSavings } from "./loan-savings";
+import { calculateUtilisation } from "./utilisation";
 
 export { negotiationPackInput, negotiationPackResult, negotiationVersion };
 export type NegotiationPackInput = z.input<typeof negotiationPackInput>;
@@ -99,16 +100,55 @@ export function buildNegotiationPack(params: {
     });
   }
 
-  // Proven facts only — omit every null or unknown metric.
+  const util = calculateUtilisation(snapshot.accounts);
+  const notLowUtil =
+    util.overallBand !== null && util.overallBand !== "LOW";
+  const hasLatePayments = m.latePeriods > 0;
+  if (notLowUtil || hasLatePayments) {
+    const reasons: string[] = [];
+    if (notLowUtil) {
+      reasons.push(
+        `eligible card utilisation is ${m.utilisation.overallPct}% (above the 30% LOW band)`,
+      );
+    }
+    if (hasLatePayments) {
+      reasons.push(`${m.latePeriods} late payment period(s) were observed`);
+    }
+    return negotiationPackResult.parse({
+      negotiationVersion,
+      reportId: analysis.reportId,
+      reportDate: analysis.reportDate,
+      ruleVersion: analysis.ruleVersion,
+      eligibility: {
+        status: "BUILD_FIRST",
+        reason: `Build your profile first: ${reasons.join(" and ")}. Follow the 90-day plan tab to track utilisation targets and autopay before requesting a rate review.`,
+      },
+      strengths: [],
+      savingsLadder: [],
+      email: null,
+      talkingPoints: [],
+      verifyChecklist: [
+        "Open the Plan tab to follow your 90-day plan steps before contacting the lender.",
+        ...VERIFY_CHECKLIST.slice(0, 2),
+      ],
+      disclaimers: DISCLAIMERS,
+    });
+  }
+
+  // Favourable proven facts only — omit unfavourable, null or low-coverage metrics.
   const strengths: string[] = [];
-  if (m.utilisation.overallPct !== null) {
+  if (util.overallBand === "LOW" && m.utilisation.overallPct !== null) {
     strengths.push(
-      `Reported eligible card utilisation is ${m.utilisation.overallPct}% as of ${analysis.reportDate}.`,
+      `Reported eligible card utilisation is ${m.utilisation.overallPct}% (under 30%) as of ${analysis.reportDate}.`,
     );
   }
-  if (m.observedPeriods > 0 && m.onTimePct !== null) {
+  if (
+    m.observedPeriods > 0 &&
+    m.onTimePct === 100 &&
+    (m.coveragePct ?? 0) >= 50
+  ) {
     strengths.push(
-      `${m.onTimePeriods} of ${m.observedPeriods} observed payment periods were on time (${m.onTimePct}%; ${m.coveragePct ?? 0}% coverage).`,
+      `${m.onTimePeriods} of ${m.observedPeriods} observed payment periods were on time (100%; ${m.coveragePct}% coverage).`,
     );
   }
   const hasKnownEligibleAccount = snapshot.accounts.some(

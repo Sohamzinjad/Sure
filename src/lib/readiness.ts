@@ -190,16 +190,14 @@ export function buildReadiness(input: {
       (sum, c) => sum + (c.limitPaise ?? 0n),
       0n,
     );
-    // Floor(0.30 * limit) is the largest balance at <= 30%, so balance - floor equals ceil(balance - 0.30 * limit).
-    // If balance is already exactly 30% (scaled === 30 * limit), 1 paisa is required to drop strictly below 30%.
-    const scaled = balance * 100n;
-    const minRepay =
-      scaled > 30n * limit ? balance - (limit * 30n) / 100n : 1n;
+    // Strictly under 30% means balance < 30 * limit / 100, so maxBalance = ceil(30 * limit / 100) - 1.
+    const maxBalance = (30n * limit + 99n) / 100n - 1n;
+    const minRepay = balance > maxBalance ? balance - maxBalance : 0n;
     gates.push({
       id: "UTILISATION_UNDER_30",
       label: "Card utilisation under 30%",
       status: "NOT_YET",
-      evidence: `Overall eligible card utilisation is ${util.overallPct}%. Minimum total repayment to reach 30% (or drop strictly under from an exact 30% boundary): ${money(minRepay.toString())}.`,
+      evidence: `Overall eligible card utilisation is ${util.overallPct}%. Minimum total repayment to drop strictly under 30%: ${money(minRepay.toString())}.`,
       nextStep:
         "If affordable, explore this repayment in the Simulator. No score change is promised.",
       repaymentTo30Paise: minRepay.toString(),

@@ -248,7 +248,7 @@ export const negotiationPackResult = z.strictObject({
   reportDate: date,
   ruleVersion: text,
   eligibility: z.strictObject({
-    status: z.enum(["ELIGIBLE", "RESOLVE_FIRST"]),
+    status: z.enum(["ELIGIBLE", "BUILD_FIRST", "RESOLVE_FIRST"]),
     reason: text,
   }),
   strengths: z.array(text),

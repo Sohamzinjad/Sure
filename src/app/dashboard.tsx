@@ -12,6 +12,8 @@ import {
   Clock3,
 } from "lucide-react";
 import { parseRupees, type Variant } from "@/lib/experience";
+import { buildOverviewMaths } from "@/lib/math-explanations";
+import { MathsDrawer } from "./maths-drawer";
 import {
   money,
   pct,
@@ -100,6 +102,7 @@ export function Overview({
     report,
   } = story;
   const total = m.secured + m.unsecured + m.unknownSecurity;
+  const maths = buildOverviewMaths(report, story.analysis);
   return (
     <>
       <div className="summary">
@@ -119,6 +122,7 @@ export function Overview({
                 <p>Across eligible cards</p>
               </>
             )}
+            <MathsDrawer maths={maths.utilisation} />
           </article>
           <article>
             <h3>
@@ -136,6 +140,7 @@ export function Overview({
                   " coverage"
                 : "No observed payments"}
             </p>
+            <MathsDrawer maths={maths.payments} />
           </article>
           <article>
             <h3>
@@ -161,6 +166,7 @@ export function Overview({
                     : "")
                 : "No eligible accounts"}
             </p>
+            <MathsDrawer maths={maths.age} />
           </article>
           <article>
             <h3>
@@ -169,6 +175,7 @@ export function Overview({
             </h3>
             <strong>{m.recentHardEnquiries}</strong>
             <p>Past six months · {m.recentSoftEnquiries} soft</p>
+            <MathsDrawer maths={maths.enquiries} />
           </article>
         </div>
       </div>

@@ -6,6 +6,12 @@ import type { LtvResult } from "@/lib/ltv";
 import type { LoanSavingsResult } from "@/lib/loan-savings";
 import type { NegotiationPackResult } from "@/lib/negotiation-pack";
 import { parseRupees } from "@/lib/experience";
+import {
+  buildFoirMaths,
+  buildLoanSavingsMaths,
+  buildLtvMaths,
+} from "@/lib/math-explanations";
+import { MathsDrawer } from "./maths-drawer";
 import { api, money, pct, RequestError, type Story } from "./format";
 
 type SubTool = "FOIR" | "LTV" | "Savings" | "Negotiation";
@@ -481,6 +487,7 @@ export function LoanTools({
                   <ShieldCheck size={18} aria-hidden="true" />
                   <span>{foirRes.note}</span>
                 </div>
+                <MathsDrawer maths={buildFoirMaths(foirRes)} />
               </>
             )}
           </section>
@@ -577,6 +584,7 @@ export function LoanTools({
                   <ShieldCheck size={18} aria-hidden="true" />
                   <span>{ltvRes.note}</span>
                 </div>
+                <MathsDrawer maths={buildLtvMaths(ltvRes)} />
               </>
             )}
           </section>
@@ -686,6 +694,7 @@ export function LoanTools({
                     </button>
                   </fieldset>
                   <SavingsChart data={savRes.schedule} mode={chartMode} />
+                  <MathsDrawer maths={buildLoanSavingsMaths(savRes)} />
                 </>
               )}
             </section>

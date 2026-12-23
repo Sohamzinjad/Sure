@@ -987,3 +987,40 @@ nav {
   display: grid;
   gap: 6px;
 }
+.maths-drawer {
+  margin-top: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  text-align: left;
+}
+.maths-drawer summary {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 650;
+  color: var(--green);
+  list-style: none;
+}
+.maths-drawer summary::-webkit-details-marker {
+  display: none;
+}
+.maths-body {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f6f2;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.maths-body p {
+  margin: 4px 0;
+  font-size: 0.82rem;
+  color: var(--ink);
+}
+.maths-meta {
+  color: var(--muted) !important;
+  font-weight: 600;
+}

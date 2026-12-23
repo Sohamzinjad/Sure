@@ -63,6 +63,7 @@ The example credentials are for local development only. Check DATABASE_URL befor
 3. **Privacy-first AI Coach** — Optional OpenAI `gpt-6-luna` strict intent router with local deterministic rendering, fallback on errors/quota and offline evaluation harness (`scripts/coach-eval.ts`).
 4. **Loan tools & 90-day plan** — FOIR, RBI-slab LTV, home loan savings simulator (rate-cut ladder + inline SVG chart) and deterministic `plan-v1` checklist with `.ics` export.
 5. **Borrowing readiness (`readiness-v1`)** — Five-gate readiness view (`GET /api/v1/analyses/{id}/readiness`, dashboard card, `readiness_viewed` event and `scripts/readiness.ts`).
-6. **Next** — Negotiation pack (Phase 2), deployment and slides/rehearsal. Deployment requires explicit permission.
+6. **Negotiation pack (`negotiation-v1`)** — Deterministic rate-review email, talking points and checklist (`POST /api/v1/analyses/{id}/negotiation-pack`, **Loan tools → Negotiation** sub-tab with copy/`.txt` download, `negotiation_pack_generated` event and `scripts/negotiation-pack.ts`).
+7. **Next** — Optional "Show the maths" drawers (Phase 3), deployment and slides/rehearsal. Deployment requires explicit permission.
 
 Keep optional features behind the P0 release checks. No real reports, public deployment or external tracking.

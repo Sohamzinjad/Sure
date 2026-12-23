@@ -217,3 +217,50 @@ export const readinessReport = z.strictObject({
   gates: z.array(readinessGate).length(5),
   note: text,
 });
+
+export const negotiationVersion = "negotiation-v1";
+const positiveLoanMoney = z.string().regex(/^[1-9]\d{0,14}$/);
+const nonNegLoanMoney = z.string().regex(/^(0|[1-9]\d{0,14})$/);
+const signedMoney = z.string().regex(/^-?(0|[1-9]\d*)$/);
+
+export const negotiationPackInput = z.strictObject({
+  principalPaise: positiveLoanMoney,
+  currentAnnualRatePct: z.number().finite().min(0).max(50),
+  remainingMonths: z.int().min(1).max(600),
+  bankName: z.string().trim().min(1).max(80).optional(),
+  feesPaise: nonNegLoanMoney.optional().default("0"),
+});
+
+export const negotiationLadderRow = z.strictObject({
+  rateReductionPct: z.number().positive(),
+  newAnnualRatePct: z.number().min(0).max(50),
+  clampedToZero: z.boolean(),
+  newEmiPaise: z.string().regex(/^(0|[1-9]\d*)$/),
+  monthlySavingPaise: signedMoney,
+  grossSavingPaise: signedMoney,
+  netSavingPaise: signedMoney,
+  breakEvenMonths: z.int().nonnegative().nullable(),
+});
+
+export const negotiationPackResult = z.strictObject({
+  negotiationVersion: z.literal(negotiationVersion),
+  reportId: id,
+  reportDate: date,
+  ruleVersion: text,
+  eligibility: z.strictObject({
+    status: z.enum(["ELIGIBLE", "RESOLVE_FIRST"]),
+    reason: text,
+  }),
+  strengths: z.array(text),
+  savingsLadder: z.array(negotiationLadderRow),
+  email: z
+    .strictObject({
+      subject: text,
+      body: text,
+      placeholders: z.array(text),
+    })
+    .nullable(),
+  talkingPoints: z.array(text),
+  verifyChecklist: z.array(text).min(1),
+  disclaimers: z.array(text).min(1),
+});

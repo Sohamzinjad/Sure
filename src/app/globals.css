@@ -967,3 +967,23 @@ nav {
   background: #dff3e6;
   color: #0f5132;
 }
+.email-preview {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: #f3f6f2;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 12px;
+  font:
+    0.9rem/1.55 "DM Sans Variable",
+    sans-serif;
+  color: var(--ink);
+}
+.plain-list {
+  margin: 10px 0 0;
+  padding-left: 20px;
+  color: var(--muted);
+  display: grid;
+  gap: 6px;
+}

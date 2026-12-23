@@ -1,14 +1,15 @@
 "use client";
 import { useState } from "react";
-import { Calculator, ShieldCheck } from "lucide-react";
+import { Calculator, Copy, Download, ShieldCheck } from "lucide-react";
 import { prefillObligationsFromReport, type FoirResult } from "@/lib/foir";
 import type { LtvResult } from "@/lib/ltv";
 import type { LoanSavingsResult } from "@/lib/loan-savings";
+import type { NegotiationPackResult } from "@/lib/negotiation-pack";
 import { parseRupees } from "@/lib/experience";
-import { api, money, pct, type Story } from "./format";
+import { api, money, pct, RequestError, type Story } from "./format";
 
-type SubTool = "FOIR" | "LTV" | "Savings";
-const subTools: SubTool[] = ["FOIR", "LTV", "Savings"];
+type SubTool = "FOIR" | "LTV" | "Savings" | "Negotiation";
+const subTools: SubTool[] = ["FOIR", "LTV", "Savings", "Negotiation"];
 
 function parseNonNegativeRupees(raw: string): string | null {
   const trimmed = raw.trim();
@@ -108,10 +109,18 @@ function SavingsChart({
 
 export function LoanTools({
   story,
+  expired,
   onEvent,
 }: {
   story: Story;
-  onEvent: (name: "foir_calculated" | "ltv_calculated" | "savings_simulated") => void;
+  expired: () => void;
+  onEvent: (
+    name:
+      | "foir_calculated"
+      | "ltv_calculated"
+      | "savings_simulated"
+      | "negotiation_pack_generated",
+  ) => void;
 }) {
   const [sub, setSub] = useState<SubTool>("FOIR");
   const prefill = prefillObligationsFromReport(
@@ -166,6 +175,13 @@ export function LoanTools({
   const [savRes, setSavRes] = useState<LoanSavingsResult | null>(null);
   const [savErr, setSavErr] = useState("");
   const [savBusy, setSavBusy] = useState(false);
+
+  // Negotiation pack state
+  const [negBank, setNegBank] = useState("");
+  const [negRes, setNegRes] = useState<NegotiationPackResult | null>(null);
+  const [negErr, setNegErr] = useState("");
+  const [negBusy, setNegBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   async function runFoir(e: React.FormEvent) {
     e.preventDefault();
@@ -264,6 +280,98 @@ export function LoanTools({
     } finally {
       setSavBusy(false);
     }
+  }
+
+  async function runNegotiation(e: React.FormEvent) {
+    e.preventDefault();
+    setNegErr("");
+    setCopied(false);
+    const p = parseRupees(principal);
+    const f = parseNonNegativeRupees(fees);
+    const cr = Number(curRate);
+    const m = Number(months);
+    if (
+      !p ||
+      f === null ||
+      !Number.isFinite(cr) ||
+      cr < 0 ||
+      cr > 50 ||
+      !Number.isInteger(m) ||
+      m < 1 ||
+      m > 600
+    ) {
+      setNegErr(
+        "Enter a positive principal, annual rate between 0% and 50%, tenure 1–600 months, and non-negative fees.",
+      );
+      return;
+    }
+    setNegBusy(true);
+    try {
+      const bankName = negBank.trim();
+      const body = bankName
+        ? {
+            principalPaise: p,
+            currentAnnualRatePct: cr,
+            remainingMonths: m,
+            feesPaise: f,
+            bankName,
+          }
+        : {
+            principalPaise: p,
+            currentAnnualRatePct: cr,
+            remainingMonths: m,
+            feesPaise: f,
+          };
+      const res = await api<NegotiationPackResult>(
+        `analyses/${story.analysis.id}/negotiation-pack`,
+        body,
+      );
+      setNegRes(res);
+      onEvent("negotiation_pack_generated");
+    } catch (err) {
+      if (err instanceof RequestError && err.status === 401) expired();
+      else setNegErr("Couldn’t build the negotiation pack. Check inputs and retry.");
+    } finally {
+      setNegBusy(false);
+    }
+  }
+
+  async function copyEmail() {
+    if (!negRes?.email) return;
+    const text = `Subject: ${negRes.email.subject}\n\n${negRes.email.body}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+      setNegErr("Clipboard access blocked. Download the .txt file instead.");
+    }
+  }
+
+  function downloadTxt() {
+    if (!negRes?.email) return;
+    const text = [
+      `Subject: ${negRes.email.subject}`,
+      "",
+      negRes.email.body,
+      "",
+      "--- Call talking points ---",
+      ...negRes.talkingPoints.map((x) => `- ${x}`),
+      "",
+      "--- Verify before sending ---",
+      ...negRes.verifyChecklist.map((x) => `- ${x}`),
+      "",
+      "--- Disclaimers ---",
+      ...negRes.disclaimers.map((x) => `- ${x}`),
+      "",
+    ].join("\n");
+    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `score-coach-${story.person.profileId}-negotiation-pack.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   return (
@@ -615,6 +723,197 @@ export function LoanTools({
                     ))}
                   </tbody>
                 </table>
+              </div>
+            </section>
+          )}
+        </div>
+      )}
+
+      {sub === "Negotiation" && (
+        <div className="stack">
+          <form className="surface" onSubmit={runNegotiation}>
+            <h3>Negotiation pack ({story.person.name})</h3>
+            <p>
+              Deterministic email template and call notes based only on proven
+              facts from this report. No real personal details are collected.
+            </p>
+            <div
+              className="simgrid"
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              }}
+            >
+              <div>
+                <label htmlFor="neg-principal">Outstanding principal (₹)</label>
+                <input
+                  id="neg-principal"
+                  inputMode="decimal"
+                  value={principal}
+                  onChange={(e) => setPrincipal(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="neg-rate">Current annual rate (%)</label>
+                <input
+                  id="neg-rate"
+                  inputMode="decimal"
+                  value={curRate}
+                  onChange={(e) => setCurRate(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="neg-months">Remaining months</label>
+                <input
+                  id="neg-months"
+                  inputMode="numeric"
+                  value={months}
+                  onChange={(e) => setMonths(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="neg-fees">Estimated fees (₹)</label>
+                <input
+                  id="neg-fees"
+                  inputMode="decimal"
+                  value={fees}
+                  onChange={(e) => setFees(e.target.value)}
+                />
+              </div>
+              <div>
+                <label htmlFor="neg-bank">Bank name (optional)</label>
+                <input
+                  id="neg-bank"
+                  maxLength={80}
+                  placeholder="[Bank name]"
+                  value={negBank}
+                  onChange={(e) => setNegBank(e.target.value)}
+                />
+              </div>
+            </div>
+            {negErr && (
+              <p className="error" role="alert">
+                {negErr}
+              </p>
+            )}
+            <button className="primary" disabled={negBusy}>
+              {negBusy ? "Preparing pack…" : "Build negotiation pack"}
+            </button>
+          </form>
+
+          {negRes && (
+            <section className="surface" aria-live="polite">
+              <div className="split" style={{ flexWrap: "wrap" }}>
+                <h3>
+                  {negRes.eligibility.status === "RESOLVE_FIRST"
+                    ? "Resolve report issues first"
+                    : "Ready to review before sending"}
+                </h3>
+                <span
+                  className={
+                    negRes.eligibility.status === "RESOLVE_FIRST"
+                      ? "severity HIGH"
+                      : "severity READY"
+                  }
+                >
+                  {negRes.eligibility.status} · {negRes.negotiationVersion}
+                </span>
+              </div>
+              <p>{negRes.eligibility.reason}</p>
+
+              {negRes.eligibility.status === "ELIGIBLE" && negRes.email && (
+                <>
+                  {negRes.strengths.length > 0 ? (
+                    <>
+                      <h3 style={{ marginTop: 18 }}>Proven report facts</h3>
+                      <ul className="plain-list">
+                        {negRes.strengths.map((item) => (
+                          <li key={item}>{item}</li>
+                        ))}
+                      </ul>
+                    </>
+                  ) : (
+                    <p style={{ marginTop: 14 }}>
+                      No account strengths are available on this report, so none
+                      are added to the template.
+                    </p>
+                  )}
+
+                  <h3 style={{ marginTop: 18 }}>Savings ladder</h3>
+                  <div className="tablescroll">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Rate cut</th>
+                          <th>New rate</th>
+                          <th>Monthly saving</th>
+                          <th>Gross saving</th>
+                          <th>Net saving</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {negRes.savingsLadder.map((row) => (
+                          <tr key={row.rateReductionPct}>
+                            <td>−{row.rateReductionPct.toFixed(2)}%</td>
+                            <td>{row.newAnnualRatePct}%</td>
+                            <td>{money(row.monthlySavingPaise)}</td>
+                            <td>{money(row.grossSavingPaise)}</td>
+                            <td>{money(row.netSavingPaise)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div
+                    className="split"
+                    style={{ marginTop: 18, flexWrap: "wrap" }}
+                  >
+                    <h3>Email template</h3>
+                    <div className="line">
+                      <button
+                        type="button"
+                        className="quiet"
+                        onClick={copyEmail}
+                      >
+                        <Copy size={16} />
+                        {copied ? "Copied" : "Copy email"}
+                      </button>
+                      <button
+                        type="button"
+                        className="primary"
+                        style={{ marginTop: 0 }}
+                        onClick={downloadTxt}
+                      >
+                        <Download size={16} />
+                        Download .txt
+                      </button>
+                    </div>
+                  </div>
+                  <p>
+                    <strong>Subject:</strong> {negRes.email.subject}
+                  </p>
+                  <pre className="email-preview">{negRes.email.body}</pre>
+
+                  <h3 style={{ marginTop: 18 }}>Call talking points</h3>
+                  <ul className="plain-list">
+                    {negRes.talkingPoints.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+
+              <h3 style={{ marginTop: 18 }}>Verify before sending</h3>
+              <ul className="plain-list">
+                {negRes.verifyChecklist.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+
+              <div className="notice" style={{ marginTop: 16 }}>
+                <ShieldCheck size={18} aria-hidden="true" />
+                <span>{negRes.disclaimers.join(" ")}</span>
               </div>
             </section>
           )}

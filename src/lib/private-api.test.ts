@@ -336,3 +336,33 @@ test("readiness endpoint enforces session and ownership and returns readiness-v1
   expect(body.gates).toHaveLength(5);
   expect(body.overallStatus).toBe("NOT_YET");
 });
+test("negotiation-pack endpoint enforces session, origin, ownership and strict body", async () => {
+  const { POST } = await import(
+    "../app/api/v1/analyses/[id]/negotiation-pack/route"
+  );
+  const payload = {
+    principalPaise: "500000000",
+    currentAnnualRatePct: 9,
+    remainingMonths: 240,
+    feesPaise: "2500000",
+    bankName: "Example Bank",
+  };
+  expect((await POST(request(payload, origin, false), context(id))).status).toBe(
+    401,
+  );
+  expect(
+    (await POST(request(payload, "https://evil.example"), context(id))).status,
+  ).toBe(403);
+  expect(
+    (await POST(request({ ...payload, extra: 1 }), context(id))).status,
+  ).toBe(400);
+  db.analysis.findFirst.mockResolvedValueOnce(null);
+  expect((await POST(request(payload), context(id))).status).toBe(404);
+  const ok = await POST(request(payload), context(id));
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get("cache-control")).toBe("no-store");
+  const body = await ok.json();
+  expect(body.negotiationVersion).toBe("negotiation-v1");
+  expect(body.eligibility.status).toBe("ELIGIBLE");
+  expect(body.email.subject).toContain("[Loan account number]");
+});

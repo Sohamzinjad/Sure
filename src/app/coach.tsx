@@ -49,6 +49,7 @@ const labels = [
   "Plan views",
   "Plan tasks completed",
   "Readiness views",
+  "Negotiation packs",
 ];
 const tabs = [
   "Overview",
@@ -382,6 +383,7 @@ export default function Coach({
                 <LoanTools
                   key={story.report.id}
                   story={story}
+                  expired={expired}
                   onEvent={track}
                 />
               ) : tab === "Plan" ? (

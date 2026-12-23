@@ -29,6 +29,8 @@ import {
 } from "./format";
 import { Landscape } from "./landscapes";
 import { ReportChat } from "./report-chat";
+import { LoanTools } from "./loan-tools";
+import { ActionPlanView } from "./action-plan-view";
 import { Overview, Accounts, Simulator } from "./dashboard";
 
 const labels = [
@@ -40,8 +42,20 @@ const labels = [
   "Simulations",
   "Eligible CTA views",
   "First simulations after view",
+  "FOIR calculations",
+  "LTV calculations",
+  "Savings simulations",
+  "Plan views",
+  "Plan tasks completed",
 ];
-const tabs = ["Overview", "Accounts", "Simulator", "Coach"] as const;
+const tabs = [
+  "Overview",
+  "Accounts",
+  "Simulator",
+  "Loan tools",
+  "Plan",
+  "Coach",
+] as const;
 type Tab = (typeof tabs)[number];
 function storage() {
   try {
@@ -352,6 +366,20 @@ export default function Coach({
                 <Overview story={story} variant={variant} jump={jump} />
               ) : tab === "Accounts" ? (
                 <Accounts story={story} />
+              ) : tab === "Loan tools" ? (
+                <LoanTools
+                  key={story.report.id}
+                  story={story}
+                  onEvent={track}
+                />
+              ) : tab === "Plan" ? (
+                <ActionPlanView
+                  key={story.analysis.id}
+                  story={story}
+                  expired={expired}
+                  onViewed={() => track("plan_viewed")}
+                  onCompleted={() => track("plan_task_completed")}
+                />
               ) : tab === "Coach" ? (
                 <ReportChat
                   key={story.analysis.id}

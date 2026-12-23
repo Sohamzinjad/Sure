@@ -53,3 +53,21 @@ test("unavailable storage never breaks the product", () => {
   expect(chooseVariant(s, true, 0.8)).toBe("A");
   expect(readCounts(s, "B").simulator_used).toBe(0);
 });
+test("tracks loan tool and action plan events", () => {
+  const s = store();
+  for (const name of [
+    "foir_calculated",
+    "ltv_calculated",
+    "savings_simulated",
+    "plan_viewed",
+    "plan_task_completed",
+  ] as const) {
+    countEvent(s, name, "A");
+  }
+  const counts = readCounts(s, "A");
+  expect(counts.foir_calculated).toBe(1);
+  expect(counts.ltv_calculated).toBe(1);
+  expect(counts.savings_simulated).toBe(1);
+  expect(counts.plan_viewed).toBe(1);
+  expect(counts.plan_task_completed).toBe(1);
+});

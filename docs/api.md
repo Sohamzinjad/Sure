@@ -14,6 +14,10 @@ The [strict Zod schemas](../src/lib/contracts.ts) define all JSON fields, enums 
 | POST /api/v1/reports/{id}/analyses | createAnalysis | 201 analysis or 200 existing | Implemented |
 | GET /api/v1/analyses/{id} | path | 200 analysis | Implemented |
 | POST /api/v1/analyses/{id}/coach | coachInput | 200 coachResponse | Implemented |
+| GET /api/v1/analyses/{id}/plan | path | 200 actionPlan | Implemented |
+| POST /api/v1/tools/foir | foirInput | 200 foirResult | Implemented (stateless) |
+| POST /api/v1/tools/ltv | ltvInput | 200 ltvResult | Implemented (stateless) |
+| POST /api/v1/tools/loan-savings | loanSavingsInput | 200 loanSavingsResult | Implemented (stateless) |
 | POST /api/v1/simulations/utilisation | simulate | 200 simulation | Implemented |
 
 ## Session and retries
@@ -103,3 +107,8 @@ For Priya, rank 1 is CURRENT_OVERDUE with evidence value "2500000" on the River 
 `POST /api/v1/analyses/{id}/coach` requires the same-origin header and a valid `sc_demo` session owning the analysis and its parent report. Request bodies are strict JSON objects containing `message` (trimmed, 1–400 chars) and optional `previous` topic (`priority`, `utilisation`, `payments`, `simulation`, `verification`, `age`, `enquiries` or `overdue`). Unknown fields return `400`. Missing/revoked sessions return `401`; foreign or missing analyses return `404`.
 
 Responses return `Cache-Control: no-store` with `{ "reply": string, "topic": Topic | null, "source": "local" | "openai" }`. OpenAI receives only allowlisted keywords, signal codes, allowed topic enums, intent and `previous` topic—never raw questions, amounts, lender names, scores or IDs. Provider failures (including HTTP `429`), invalid tool arguments, timeouts, `COACH_AI=off` and missing keys degrade safely to `200` with `source: "local"`. The session is rechecked after any provider call before returning the reply.
+
+## Loan tools and 90-day action plan
+
+- `POST /api/v1/tools/foir`, `/api/v1/tools/ltv` and `/api/v1/tools/loan-savings` are stateless (no session required, no database writes) and enforce same-origin checks (`403`), `application/json` (`415`), 4096-byte body limit (`413`), strict Zod schemas (`400`) and `Cache-Control: no-store`.
+- `GET /api/v1/analyses/{id}/plan` requires a valid `sc_demo` session owning the analysis and its parent report (`401`/`404`) and returns a deterministic `plan-v1` task list grouped across Weeks 1–13 with `Cache-Control: no-store`.

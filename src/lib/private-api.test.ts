@@ -235,3 +235,89 @@ test("coach rechecks the session after waiting for a provider", async () => {
     provider.mockRestore();
   }
 });
+test("stateless loan tool routes enforce origin, content-type, strict Zod and no-store", async () => {
+  const { POST: foir } = await import("../app/api/v1/tools/foir/route");
+  const { POST: ltv } = await import("../app/api/v1/tools/ltv/route");
+  const { POST: savings } = await import(
+    "../app/api/v1/tools/loan-savings/route"
+  );
+  const badOrigin = new Request("http://localhost:3000/api/v1/tools/foir", {
+    method: "POST",
+    headers: { origin: "https://evil.example", "content-type": "application/json" },
+    body: JSON.stringify({
+      grossMonthlyIncomePaise: "10000000",
+      existingObligationsPaise: "2000000",
+      proposedEmiPaise: "1000000",
+    }),
+  });
+  expect((await foir(badOrigin)).status).toBe(403);
+  const wrongType = new Request("http://localhost:3000/api/v1/tools/ltv", {
+    method: "POST",
+    headers: { origin, "content-type": "text/plain" },
+    body: "{}",
+  });
+  expect((await ltv(wrongType)).status).toBe(415);
+  expect(
+    (
+      await foir(
+        request({ grossMonthlyIncomePaise: "100", extra: true }, origin, false),
+      )
+    ).status,
+  ).toBe(400);
+  const okFoir = await foir(
+    request(
+      {
+        grossMonthlyIncomePaise: "10000000",
+        existingObligationsPaise: "2000000",
+        proposedEmiPaise: "1000000",
+      },
+      origin,
+      false,
+    ),
+  );
+  expect(okFoir.status).toBe(200);
+  expect(okFoir.headers.get("cache-control")).toBe("no-store");
+  expect((await okFoir.json()).foirPct).toBe(30);
+
+  const okLtv = await ltv(
+    request(
+      { propertyValuePaise: "800000000", loanAmountPaise: "600000000" },
+      origin,
+      false,
+    ),
+  );
+  expect(okLtv.status).toBe(200);
+  expect(okLtv.headers.get("cache-control")).toBe("no-store");
+  expect((await okLtv.json()).maxLtvPct).toBe(80);
+
+  const okSavings = await savings(
+    request(
+      {
+        principalPaise: "500000000",
+        currentAnnualRatePct: 9,
+        remainingMonths: 240,
+        newAnnualRatePct: 8.5,
+        feesPaise: "2500000",
+      },
+      origin,
+      false,
+    ),
+  );
+  expect(okSavings.status).toBe(200);
+  expect(okSavings.headers.get("cache-control")).toBe("no-store");
+  expect((await okSavings.json()).breakEvenMonths).toBeGreaterThan(0);
+});
+test("plan endpoint enforces session and ownership and returns deterministic plan-v1", async () => {
+  const { GET } = await import("../app/api/v1/analyses/[id]/plan/route");
+  const get = (cookie = true) => request(undefined, origin, cookie);
+  expect((await GET(get(false), context(id))).status).toBe(401);
+  expect((await GET(get(true), context("not-a-uuid"))).status).toBe(400);
+  db.analysis.findFirst.mockResolvedValueOnce(null);
+  expect((await GET(get(true), context(id))).status).toBe(404);
+  const ok = await GET(get(true), context(id));
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get("cache-control")).toBe("no-store");
+  const body = await ok.json();
+  expect(body.planVersion).toBe("plan-v1");
+  expect(body.tasks.length).toBeGreaterThanOrEqual(4);
+});

@@ -859,3 +859,92 @@ fieldset:disabled button {
 .ideas .notice {
   display: block;
 }
+.subtabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.subtab {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-weight: 650;
+  background: white;
+  color: var(--ink);
+}
+.subtab.active {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+.tablescroll {
+  overflow-x: auto;
+  margin-top: 14px;
+}
+.tablescroll table {
+  width: 100%;
+  font-size: 0.9rem;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.chartbox {
+  margin-top: 16px;
+}
+.savings-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.chartlegend {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-top: 6px;
+}
+.chartlegend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 3px;
+}
+.swatch.cur {
+  border-top: 3px dashed #952f16;
+}
+.swatch.new {
+  background: #08624e;
+}
+.planlist {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 14px;
+}
+.planitem {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: #f3f6f2;
+}
+.planitem input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.planitem.done label {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+nav {
+  flex-wrap: wrap;
+}

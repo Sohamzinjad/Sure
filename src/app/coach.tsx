@@ -28,6 +28,7 @@ import {
   type Analysis,
 } from "./format";
 import { Landscape } from "./landscapes";
+import { ReportChat } from "./report-chat";
 import { Overview, Accounts, Simulator } from "./dashboard";
 
 const labels = [
@@ -40,7 +41,7 @@ const labels = [
   "Eligible CTA views",
   "First simulations after view",
 ];
-const tabs = ["Overview", "Accounts", "Simulator"] as const;
+const tabs = ["Overview", "Accounts", "Simulator", "Coach"] as const;
 type Tab = (typeof tabs)[number];
 function storage() {
   try {
@@ -351,6 +352,12 @@ export default function Coach({
                 <Overview story={story} variant={variant} jump={jump} />
               ) : tab === "Accounts" ? (
                 <Accounts story={story} />
+              ) : tab === "Coach" ? (
+                <ReportChat
+                  key={story.analysis.id}
+                  story={story}
+                  expired={expired}
+                />
               ) : (
                 <Simulator
                   story={story}

@@ -82,6 +82,19 @@ async function journey() {
       first.recommendations.map((r) => r.ruleId),
       ["HIGH_UTILISATION", "LATE_HISTORY"],
     );
+    const coach = read + "/coach";
+    const question = { message: "What if I repay ₹50,000?" };
+    await send(coach, b, question, 404);
+    await send(coach, "", question, 401);
+    await send(coach, a, { ...question, model: "untrusted" }, 400);
+    const reply = await send(coach, a, question);
+    assert.match(reply.reply, /80% → 30%/);
+    assert.ok(["local", "openai"].includes(reply.source));
+    assert.equal(
+      (await send(coach, a, { message: "Why?", previous: "payments" })).topic,
+      "payments",
+    );
+    console.log("Coach ownership, repayment and follow-up passed");
     const input = {
       reportId: r.id,
       accountId: r.accounts[0].id,

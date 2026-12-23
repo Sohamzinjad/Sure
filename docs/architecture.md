@@ -133,6 +133,23 @@ The dashboard separates dated facts, prioritised actions and hypothetical result
 
 Session storage holds only allowlisted counters and a per-tab variant. Exposure uses viewport intersection once per recommendation or eligible prompt per profile opening. A successful simulation increments usage every time and completion only once after exposure. Refresh preserves that distinction. Blocked storage falls back to the generic prompt and suppresses counters. See [test procedure, limits and pre-release work](verification.md).
 
+### Module 4.11 • Privacy-first AI Coach
+
+[Report chat](../src/app/report-chat.tsx) adds a fourth **Coach** tab backed by `POST /api/v1/analyses/{id}/coach`. [The orchestrator](../src/lib/coach.ts) enforces owner-scoped analysis and report loading before running deterministic prompt-injection, prediction and PII guardrails. Any new financial calculation stays in the pure engines.
+
+[The provider adapter](../src/lib/coach-model.ts) calls the OpenAI Responses API with `gpt-6-luna` (`OPENAI_COACH_MODEL`, trimmed, default `gpt-6-luna`), `reasoning.effort: "none"`, `store: false`, `max_output_tokens: 100`, `parallel_tool_calls: false`, `redirect: "error"` and a 5.5 s timeout. OpenAI acts strictly as a structured intent router via a single `explain_report({ topic, detail })` function tool with `additionalProperties: false` and `topic` constrained to the server-computed candidate list. The model never receives the raw user question, names, lenders, amounts, dates, scores or UUIDs—only allowlisted vocabulary keywords, active recommendation signal codes, candidate topics, intent and the previous topic.
+
+| Safeguard | Behaviour |
+|---|---|
+| Hallucination prevention | Arbitrary provider text is discarded by Zod validation. All prose and numbers are rendered locally from the owned snapshot, and repayment math executes through `simulateRepayment()`. |
+| Ambiguous amount safety | `scenarioAmount()` accepts one positive INR amount (up to 2 decimal places) and rejects negative, zero, scientific notation, ranges or unrecognised trailing units. |
+| Fallback & kill switch | Missing key, `COACH_AI=off`, HTTP errors (including `429`), timeout, invalid tool output or rate limiting fall back cleanly to deterministic local explanations (`source: "local"`). |
+| Cost & rate controls | In-memory allowance caps provider calls at 6/min per session owner and 30/min per process. Shared client-aware limiting is still required before public hosting. |
+| Session revocation race | The route rechecks `requireSession()` after awaiting the provider so a session revoked mid-flight returns `401` with no answer body. |
+| Safe observability | With `COACH_METRICS=on`, `coach_provider` logs only coarse outcomes (`success`, `http_429`, `http_error`, `timeout`, `invalid_output`, `network_error`, `rate_limited`), latency in ms and token counts. |
+
+A future optional phase could add LLM-phrased explanations over validated JSON with numeric fact-checking, keeping this strict router and local renderer as the guaranteed fallback.
+
 ## Entity relationships
 
 ```mermaid

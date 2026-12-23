@@ -17,16 +17,7 @@ export const date = (iso: string) =>
     year: "numeric",
     timeZone: "UTC",
   });
-export function money(paise: string | null) {
-  if (paise === null) return "Unknown";
-  const value = BigInt(paise),
-    fraction = value % 100n;
-  return (
-    "₹" +
-    (value / 100n).toLocaleString("en-IN") +
-    (fraction ? "." + String(fraction).padStart(2, "0") : "")
-  );
-}
+export { money } from "@/lib/display-money";
 export class RequestError extends Error {
   constructor(public status: number) {
     super("Request failed");

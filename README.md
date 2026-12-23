@@ -4,7 +4,7 @@ Understand your credit. Improve your habits. Borrow smarter.
 
 An independent portfolio prototype for prospective borrowers. All profiles are fictional. The first release should help someone identify one issue worth checking and explore a repayment without altering a report.
 
-**Implemented through Module 4.10.4** — Choose a fictional profile, review its dated report and ranked recommendations, then simulate a card repayment. All REST v1 endpoints are implemented. [Local verification and deployment prerequisites](docs/verification.md) cover the production build, browser tests, security review and timings.
+**Implemented through Module 4.11 (AI Coach)** — Choose a fictional profile, review its dated report and ranked recommendations, simulate a card repayment, or ask the privacy-first **Coach** tab. All REST v1 endpoints are implemented. [Local verification, AI evaluation and deployment prerequisites](docs/verification.md) cover the production build, browser tests, security review and timings.
 
 [Release criteria](docs/mvp.md) · [Architecture, decisions and ER diagram](docs/architecture.md) · [REST contracts](docs/api.md) · [Prisma schema](prisma/schema.prisma)
 
@@ -70,6 +70,7 @@ The example credentials are for local development only. Check DATABASE_URL befor
    - **Modules 4.8.3–4.8.7** — [Owned reads and analysis storage](src/lib/owned.ts), simulation and [HTTP integration tests](scripts/journey.ts).
 3. **Module 4.9** — [Profile selection](src/app/coach.tsx), [dashboard, account history and repayment simulator](src/app/dashboard.tsx) with keyboard navigation and responsive layouts.
 4. **Modules 4.10.1–4.10.4** — [Local event counters and experiment](src/lib/experience.ts), [browser tests](scripts/browser.mjs), performance measurements and security review. Set SIMULATOR_EXPERIMENT=off and reload after restarting to force the generic prompt.
-5. **Next** — 4.10.5 deployment requires explicit permission. 4.10.6 covers portfolio preparation.
+5. **Module 4.11 — AI Coach** — [Privacy-first Coach orchestrator](src/lib/coach.ts), [OpenAI `gpt-6-luna` strict tool router](src/lib/coach-model.ts), `POST /api/v1/analyses/{id}/coach` and [Coach tab UI](src/app/report-chat.tsx). Configure `OPENAI_API_KEY` (server-only in `.env.local`), `COACH_AI=on|off`, `OPENAI_COACH_MODEL=gpt-6-luna` and `COACH_METRICS=on|off`. Run `node --import tsx scripts/coach-eval.ts` offline (0 API spend) or `node --import tsx scripts/coach-smoke.ts` for an explicit single-call live check.
+6. **Next** — Deployment (4.12) requires explicit permission, shared rate limiting, scheduled session cleanup, a rotated API key with available OpenAI billing credits and production logging controls. Portfolio preparation follows.
 
 Keep optional features behind the P0 release checks. No real reports, public deployment or external tracking.

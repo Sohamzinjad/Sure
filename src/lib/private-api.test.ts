@@ -186,3 +186,52 @@ test("invalid persisted result aborts the transaction before returning 503", asy
   expect(r.headers.has("location")).toBe(false);
   await expect(db.$transaction.mock.results[0].value).rejects.toThrow();
 });
+test("coach enforces ownership, session, origin and body before any model call", async () => {
+  const { POST } = await import("../app/api/v1/analyses/[id]/coach/route");
+  vi.stubEnv("OPENAI_API_KEY", "");
+  const ask = { message: "What should I check first?" };
+  expect((await POST(request(ask, origin, false), context(id))).status).toBe(
+    401,
+  );
+  expect((await POST(request(ask, "null"), context(id))).status).toBe(403);
+  expect(
+    (await POST(request({ ...ask, score: 800 }), context(id))).status,
+  ).toBe(400);
+  db.analysis.findFirst.mockResolvedValueOnce(null);
+  expect((await POST(request(ask), context(id))).status).toBe(404);
+  const r = await POST(request(ask), context(id));
+  expect(r.status).toBe(200);
+  expect(r.headers.get("cache-control")).toBe("no-store");
+  expect((await r.json()).reply).toContain("80%");
+});
+test("coach rechecks the session after waiting for a provider", async () => {
+  const { POST } = await import("../app/api/v1/analyses/[id]/coach/route");
+  vi.stubEnv("OPENAI_API_KEY", "unit-test-only");
+  vi.stubEnv("COACH_AI", "on");
+  const provider = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async () => {
+      db.demoSession.findUnique.mockResolvedValue(null);
+      return Response.json({
+        status: "completed",
+        output: [
+          {
+            type: "function_call",
+            name: "explain_report",
+            arguments: JSON.stringify({ topic: "utilisation", detail: "why" }),
+          },
+        ],
+      });
+    });
+  try {
+    const r = await POST(
+      request({ message: "Explain utilisation" }),
+      context(id),
+    );
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect(r.status).toBe(401);
+    expect(await r.text()).not.toContain("80%");
+  } finally {
+    provider.mockRestore();
+  }
+});

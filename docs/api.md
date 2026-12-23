@@ -13,6 +13,7 @@ The [strict Zod schemas](../src/lib/contracts.ts) define all JSON fields, enums 
 | GET /api/v1/reports/{id} | path | 200 report | Implemented |
 | POST /api/v1/reports/{id}/analyses | createAnalysis | 201 analysis or 200 existing | Implemented |
 | GET /api/v1/analyses/{id} | path | 200 analysis | Implemented |
+| POST /api/v1/analyses/{id}/coach | coachInput | 200 coachResponse | Implemented |
 | POST /api/v1/simulations/utilisation | simulate | 200 simulation | Implemented |
 
 ## Session and retries
@@ -96,3 +97,9 @@ The [creditAgeMetrics fields](../src/lib/contracts.ts) live directly in analysis
 Module 4.7 implements the in-memory portion of the analysis response. The persistence layer supplies id and createdAt. Each recommendation inherits the analysis ruleVersion and contains a one-based rank, ruleId, severity, evidence, reason and action. The array may be empty. Evidence links to account IDs in the same snapshot. For enquiries use metrics.recentHardEnquiryIds. Values for overduePaise are decimal strings. Percentages and counts are numbers.
 
 For Priya, rank 1 is CURRENT_OVERDUE with evidence value "2500000" on the River Bank account. Rank 2 is UNRECOGNISED_ACCOUNT on Hill Finance. Both have HIGH severity. See the [ranking table](architecture.md#module-47--combined-analysis-and-ranked-recommendations-v1) for ordering and exclusions.
+
+## AI Coach endpoint
+
+`POST /api/v1/analyses/{id}/coach` requires the same-origin header and a valid `sc_demo` session owning the analysis and its parent report. Request bodies are strict JSON objects containing `message` (trimmed, 1–400 chars) and optional `previous` topic (`priority`, `utilisation`, `payments`, `simulation`, `verification`, `age`, `enquiries` or `overdue`). Unknown fields return `400`. Missing/revoked sessions return `401`; foreign or missing analyses return `404`.
+
+Responses return `Cache-Control: no-store` with `{ "reply": string, "topic": Topic | null, "source": "local" | "openai" }`. OpenAI receives only allowlisted keywords, signal codes, allowed topic enums, intent and `previous` topic—never raw questions, amounts, lender names, scores or IDs. Provider failures (including HTTP `429`), invalid tool arguments, timeouts, `COACH_AI=off` and missing keys degrade safely to `200` with `source: "local"`. The session is rechecked after any provider call before returning the reply.

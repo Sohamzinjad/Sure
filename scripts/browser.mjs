@@ -78,6 +78,17 @@ try {
       await page.locator("#amount").inputValue(),
       variant === "B" ? "30000" : "",
     );
+    await click(/^Coach$/);
+    const question = page.getByLabel("Ask about this report");
+    await question.fill("What if I repay ₹50,000?");
+    await question.press("Enter");
+    await see("80% → 30%");
+    await question.fill("Why was October excluded?");
+    await click(/^Send/);
+    await see("66.67%");
+    await check("coach");
+    await click(/Clear chat/);
+    assert.equal(await page.getByText(/80% → 30%/).count(), 0);
     await click(/^Accounts/);
     await see("September");
     await check("accounts");
@@ -118,10 +129,18 @@ try {
     await see("River Bank");
     await see("Hill Finance");
     await check("priya");
+    await click(/^Coach$/);
+    await question.fill("Which account is unfamiliar?");
+    await question.press("Enter");
+    await see("Hill Finance");
     await click(/Switch profile/);
     await click(/Sneha/);
     await see("no credit accounts");
     await check("sneha");
+    await click(/^Coach$/);
+    await question.fill("Repay 30000");
+    await question.press("Enter");
+    await see("No eligible");
     await click(/^Simulator/);
     await see("No eligible card balance");
     const revoke = await context.request.delete(origin + "/api/v1/session", {

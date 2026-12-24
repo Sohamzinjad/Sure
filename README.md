@@ -1,12 +1,20 @@
 # Score Coach
 
-Understand your credit. Improve your habits. Borrow smarter.
+Understand your credit, compare loan scenarios and prepare practical next steps.
 
-An independent portfolio prototype for prospective borrowers. All profiles are fictional. The first release should help someone identify one issue worth checking and explore a repayment without altering a report.
+Score Coach is a portfolio prototype for prospective borrowers, built as an answer to Sure’s home-loan product prompt. It combines synthetic credit-report analysis, a privacy-first AI Coach, FOIR and RBI-slab LTV calculators, a home-loan savings simulator, a 90-day action plan, readiness checks and a negotiation pack. All profiles and figures are fictional. No live bureau access, lending decisions, score predictions or real payments are involved.
 
-**Implemented through Module 4.11 (AI Coach)** — Choose a fictional profile, review its dated report and ranked recommendations, simulate a card repayment, or ask the privacy-first **Coach** tab. All REST v1 endpoints are implemented. [Local verification, AI evaluation and deployment prerequisites](docs/verification.md) cover the production build, browser tests, security review and timings.
+**Demo status:** No public demo is deployed. Run the local demo with the steps below.
 
-[Release criteria](docs/mvp.md) · [Architecture, decisions and ER diagram](docs/architecture.md) · [REST contracts](docs/api.md) · [Prisma schema](prisma/schema.prisma)
+### Three-step demo
+
+1. Start the app locally and select Rahul to see the report and ranked recommendations.
+2. Use the Simulator to compare a hypothetical ₹30,000 repayment, then open Coach to ask why Rahul’s October payment is unknown.
+3. Open Loan tools to explore FOIR, LTV and home-loan savings, then review the 90-day Plan. Switch to Priya for report discrepancies or Sneha for the no-account empty state.
+
+[Profile selection screenshot](docs/previews/home1360.png) · [Rahul dashboard](docs/previews/dashboard1360.png) · [Priya dashboard](docs/previews/priya390.png) · [Mobile simulator](docs/previews/simulation390.png)
+
+[Local verification and limitations](docs/verification.md) · [Release criteria](docs/mvp.md) · [Architecture and decisions](docs/architecture.md) · [REST API contracts](docs/api.md) · [Prisma schema](prisma/schema.prisma)
 
 ## Run locally
 

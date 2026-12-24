@@ -1,18 +1,18 @@
 # Score Coach
 
-Understand your credit, compare loan scenarios and prepare practical next steps.
+> **Prompt** — Create a solution that helps users improve their credit score
 
-Score Coach is a portfolio prototype for prospective borrowers, built as an answer to Sure’s home-loan product prompt. It combines synthetic credit-report analysis, a privacy-first AI Coach, FOIR and RBI-slab LTV calculators, a home-loan savings simulator, a 90-day action plan, readiness checks and a negotiation pack. All profiles and figures are fictional. No live bureau access, lending decisions, score predictions or real payments are involved.
+Score Coach helps borrowers read a credit report, choose what to work on first and track a 90-day plan. They can simulate a card repayment, check borrowing readiness and compare home-loan options. The demo uses fictional data and makes no score predictions or lending decisions.
 
-**Demo status:** No public demo is deployed. Run the local demo with the steps below.
+[Run the demo locally](#run-locally) · No public demo is deployed.
 
-### Three-step demo
+## Three-step demo
 
 1. Start the app locally and select Rahul to see the report and ranked recommendations.
 2. Use the Simulator to compare a hypothetical ₹30,000 repayment, then open Coach to ask why Rahul’s October payment is unknown.
-3. Open Loan tools to explore FOIR, LTV and home-loan savings, then review the 90-day Plan. Switch to Priya for report discrepancies or Sneha for the no-account empty state.
+3. Compare home-loan savings in **Loan tools**, review the 90-day **Plan**, then return to **Overview** and scroll to **Borrowing readiness**.
 
-[Profile selection screenshot](docs/previews/home1360.png) · [Rahul dashboard](docs/previews/dashboard1360.png) · [Priya dashboard](docs/previews/priya390.png) · [Mobile simulator](docs/previews/simulation390.png)
+[Profile selection](docs/previews/home1360.png) · [Rahul dashboard](docs/previews/dashboard1360.png) · [Priya dashboard](docs/previews/priya390.png) · [Mobile simulator](docs/previews/simulation390.png) · [Loan tools](docs/previews/loan-tools1360.png) · [Plan](docs/previews/plan1360.png) · [Readiness](docs/previews/readiness1360.png)
 
 [Local verification and limitations](docs/verification.md) · [Release criteria](docs/mvp.md) · [Architecture and decisions](docs/architecture.md) · [REST API contracts](docs/api.md) · [Prisma schema](prisma/schema.prisma)
 
@@ -30,11 +30,18 @@ npm run db:seed
 npm run dev
 ```
 
-Open [Score Coach](http://localhost:3000), [health](http://localhost:3000/health) or [the catalogue](http://localhost:3000/api/v1/demo-profiles). Only health runs without a database. Next.js reads the pooled DATABASE_URL from .env.local. Prisma Migrate uses DATABASE_URL_UNPOOLED when available. Keep both URLs on the same branch. Run `npm run check` for schema validation, client generation, lint, types, Vitest and production build.
+Open [Score Coach](http://localhost:3000) and select Rahul. Switch to Priya to investigate a discrepancy or Sneha to explore a report with no credit accounts.
+
+<details>
+<summary><strong>Developer verification</strong></summary>
+
+### Build and smoke checks
+
+Check [health](http://localhost:3000/health) or [the catalogue](http://localhost:3000/api/v1/demo-profiles). Only health runs without a database. Next.js reads the pooled DATABASE_URL from .env.local. Prisma Migrate uses DATABASE_URL_UNPOOLED when available. Keep both URLs on the same branch. Run `npm run check` for schema validation, client generation, lint, types, Vitest and production build.
 
 With the server running, use `node scripts/smoke.mjs http://127.0.0.1:3000` to compare the catalogue and rendered page with a read-only database query. Adjust the port to match the server.
 
-## Anonymous session walkthrough
+### Anonymous session walkthrough
 
 Set APP_ORIGIN to the exact browser origin. Development defaults to `http://localhost:3000`. A production build requires an explicit value. Use HTTPS for any remote host. A local server can use an explicit loopback HTTP origin. Restart after environment changes. The existing DemoSession table is sufficient.
 
@@ -42,13 +49,13 @@ Run `npm test -- src/lib/session.test.ts` offline. With the app running against 
 
 Maintenance command `node --import tsx scripts/prune-sessions.ts` deletes expired sessions and their dependent snapshots from the configured database. Verify the target before running. The catalogue owner is excluded. Schedule daily cleanup and add a shared client-aware rate limiter before public deployment.
 
-## Report snapshot walkthrough
+### Report snapshot walkthrough
 
 Run `npm test -- src/lib/reports.test.ts` offline. With the app running against a disposable local database, run `node --import tsx scripts/reports.ts http://localhost:3000`. This creates two demo sessions, sends ten simultaneous requests using one cookie, compares the responses, exercises all three profiles and revokes both sessions. Use the origin configured for the app.
 
 For the additional database checks, CI explicitly sets REPORT_TEST_DATABASE and DATABASE_URL to the same disposable loopback database, and APP_ORIGIN to the local server origin. The script counts rows and injects a duplicate payment in its own process to verify rollback. Never run the database checks against a shared database.
 
-## Exercise persistence locally
+### Exercise persistence locally
 
 Use a dedicated local database in a checkout without .env.local or exported database URLs. These take precedence over .env. With Docker running, on first setup run
 
@@ -63,6 +70,8 @@ npm run dev
 ```
 
 The example credentials are for local development only. Check DATABASE_URL before migrating. For an existing disposable PostgreSQL database set DATABASE_URL yourself and skip Docker. Seed creates one expired owner for the public synthetic catalogue. Never run prisma/verify.ts against production. Disposable verification attempts invalid inserts and expects both to fail. Browser sessions copy fixtures separately. CI repeats the seed to check retry safety.
+
+</details>
 
 ## Delivery order
 

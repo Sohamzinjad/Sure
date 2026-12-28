@@ -508,25 +508,7 @@ export function Accounts({
         );
       })}
       <article className="surface">
-        <h2>Report coverage</h2>
-        <dl>
-          {[
-            ["Oldest", m.oldestMonths],
-            ["Newest", m.newestMonths],
-            ["Average age", m.averageMonths],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <dt>{k}</dt>
-              <dd>{v === null ? "Unknown" : v + " months"}</dd>
-            </div>
-          ))}
-        </dl>
-        <p>
-          {m.unknownAge} eligible accounts missing opening dates.{" "}
-          {m.observedPeriods} payment records observed, {m.unknownPeriods}{" "}
-          unknown. Unknown months are excluded from punctuality.
-        </p>
-        <h3>Enquiries</h3>
+        <h2>Enquiries</h2>
         <p>
           Counted window starts after {date(m.enquiryWindow.startExclusive)} and
           includes {date(m.enquiryWindow.endInclusive)}.

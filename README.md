@@ -4,7 +4,7 @@
 
 Score Coach helps borrowers read a credit report, choose what to work on first and track a 90-day plan. They can simulate a card repayment, check borrowing readiness and compare home-loan options. The demo uses fictional data and makes no score predictions or lending decisions.
 
-[Run the demo locally](#run-locally) · No public demo is deployed.
+[Run the demo locally](#run-locally) · [Live synthetic demo](https://sured-six.vercel.app/)
 
 Under **Accounts**, answer Yes or No for each lender. Answers last until you switch profiles, end the session or reload the page. The report and analysis stay unchanged. The header no longer shows Demo insights.
 
@@ -38,6 +38,8 @@ Open [Score Coach](http://localhost:3000) and select Rahul. Switch to Priya to i
 <summary><strong>Developer verification</strong></summary>
 
 ### Build and smoke checks
+
+Use the default `npm run build` command on Vercel. It generates the Prisma client before Next.js compiles. Run migrations and seeding separately against the intended database.
 
 Check [health](http://localhost:3000/health) or [the catalogue](http://localhost:3000/api/v1/demo-profiles). Only health runs without a database. Next.js reads the pooled DATABASE_URL from .env.local. Prisma Migrate uses DATABASE_URL_UNPOOLED when available. Keep both URLs on the same branch. Run `npm run check` for schema validation, client generation, lint, types, Vitest and production build.
 
@@ -84,6 +86,6 @@ The example credentials are for local development only. Check DATABASE_URL befor
 5. **Borrowing readiness (`readiness-v1`)** — Five-gate readiness view (`GET /api/v1/analyses/{id}/readiness`, dashboard card, `readiness_viewed` event and `scripts/readiness.ts`).
 6. **Negotiation pack (`negotiation-v1`)** — Deterministic rate-review email, talking points and checklist (`POST /api/v1/analyses/{id}/negotiation-pack`, **Loan tools → Negotiation** sub-tab with copy/`.txt` download, `negotiation_pack_generated` event and `scripts/negotiation-pack.ts`).
 7. **Show the maths drawers (`explain-v1`)** — Expandable formula, inputs, exclusions and rule-version panels beside Overview metrics and Loan tools results (`src/lib/math-explanations.ts`, `src/app/maths-drawer.tsx`).
-8. **Next** — Deployment (Vercel + Neon, shared rate limiting, scheduled session pruning, rotated OpenAI key with credits, production verification) and slides/rehearsal. Deployment requires explicit permission.
+8. **Next** — Shared rate limiting, scheduled session pruning and production monitoring.
 
-Keep optional features behind the P0 release checks. No real reports, public deployment or external tracking.
+Keep optional features behind the P0 release checks. Use synthetic reports only. No external tracking.

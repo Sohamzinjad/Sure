@@ -2,6 +2,10 @@
 
 P0 implementation. The homepage and catalogue API query Neon Postgres at request time. Health is a process check.
 
+The Vercel project `sured` serves `sured-six.vercel.app`. Use `Sohamzinjad/Sure` on `main` as the production source. Retain `Sohamzinjad/sured` as a backup.
+
+The build generates the Prisma client in `src/generated/prisma` from `prisma/schema.prisma` before compiling Next.js. This directory stays out of Git.
+
 The Next.js Node runtime reuses a Prisma client with the pg adapter and pooled DATABASE_URL. Migrations use DATABASE_URL_UNPOOLED with a DATABASE_URL fallback for local Postgres. Only the seeded demo owner supplies public profile IDs. For example, a seeded rahul-v1 report makes Rahul’s local name and scenario visible. A report belonging to a browser session cannot add a catalogue entry. No balances or session data are returned.
 
 ```mermaid

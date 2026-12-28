@@ -181,8 +181,7 @@ em {
 }
 .story,
 .surface,
-.factors article,
-dialog {
+.factors article {
   background: white;
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -555,28 +554,9 @@ input {
 .comparison .notice {
   margin-top: 26px;
 }
-dialog {
-  margin: auto;
-  width: min(94%, 500px);
-  padding: 28px;
-  color: var(--ink);
-  max-height: 90dvh;
-}
-dialog::backdrop {
-  background: #102b2690;
-  backdrop-filter: blur(3px);
-}
-dialog p,
 legend {
   font-size: 0.9rem;
   margin: 10px 0 16px;
-}
-dialog table {
-  width: 100%;
-  margin: 18px 0;
-  font-size: 0.88rem;
-  text-align: left;
-  font-variant-numeric: tabular-nums;
 }
 th,
 td {
@@ -708,8 +688,7 @@ fieldset:disabled button {
   .panels {
     margin-top: 16px;
   }
-  .surface,
-  dialog {
+  .surface {
     padding: 20px;
   }
   .advice {
@@ -1022,5 +1001,48 @@ nav {
 }
 .maths-meta {
   color: var(--muted) !important;
+  font-weight: 600;
+}
+
+.recognition {
+  margin-block: 18px;
+  border-block: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+.recognition legend {
+  font-weight: 700;
+  font-size: 1rem;
+  padding-right: 8px;
+  margin: 0;
+}
+.recognition > div, .recognition label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.recognition label {
+  min-height: 44px;
+  padding: 6px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.recognition label:has(:checked) {
+  border-color: var(--green);
+  background: #edf7ef;
+}
+.recognition input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--green);
+}
+.recognition p:not(:empty) {
+  margin: 10px 0 0;
+  font-size: 0.9rem;
+}
+.recognition [role="status"] {
   font-weight: 600;
 }

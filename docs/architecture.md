@@ -133,6 +133,8 @@ The dashboard separates dated facts, prioritised actions and hypothetical result
 
 Session storage holds only allowlisted counters and a per-tab variant. Exposure uses viewport intersection once per recommendation or eligible prompt per profile opening. A successful simulation increments usage every time and completion only once after exposure. Refresh preserves that distinction. Blocked storage falls back to the generic prompt and suppresses counters. See [test procedure, limits and pre-release work](verification.md).
 
+Coach keeps recognition answers in memory by account ID. They survive tab changes and report refreshes, and clear on profile switch, session end, expiry or page reload. For example, marking River Bank unfamiliar leaves Hill Finance independent and the original analysis intact. No answer goes to storage, analytics or the API. The Demo insights button, dialog and manual variant preview have been removed. Prompt assignment remains automatic.
+
 ### Module 4.11 • Privacy-first AI Coach
 
 [Report chat](../src/app/report-chat.tsx) adds a fourth **Coach** tab backed by `POST /api/v1/analyses/{id}/coach`. [The orchestrator](../src/lib/coach.ts) enforces owner-scoped analysis and report loading before running deterministic prompt-injection, prediction and PII guardrails. Any new financial calculation stays in the pure engines.

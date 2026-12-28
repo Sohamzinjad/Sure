@@ -3,17 +3,14 @@ import { useRef, useState, useEffect } from "react";
 import {
   ArrowRight,
   ArrowLeft,
-  ChartNoAxesColumn,
   ShieldCheck,
   RefreshCw,
   LogOut,
-  X,
   LoaderCircle,
   TrendingUp,
 } from "lucide-react";
 import {
   chooseVariant,
-  readCounts,
   countEvent,
   events,
   type Variant,
@@ -34,23 +31,6 @@ import { ActionPlanView } from "./action-plan-view";
 import { ReadinessCard } from "./readiness-card";
 import { Overview, Accounts, Simulator } from "./dashboard";
 
-const labels = [
-  "Profile starts",
-  "Analyses started",
-  "Analyses completed",
-  "Analyses failed",
-  "Recommendation views",
-  "Simulations",
-  "Eligible CTA views",
-  "First simulations after view",
-  "FOIR calculations",
-  "LTV calculations",
-  "Savings simulations",
-  "Plan views",
-  "Plan tasks completed",
-  "Readiness views",
-  "Negotiation packs",
-];
 const tabs = [
   "Overview",
   "Accounts",
@@ -91,13 +71,11 @@ export default function Coach({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [started, setStarted] = useState(hasCookie);
-  const [insights, setInsights] = useState(false);
-  const [override, setOverride] = useState<Variant | null>(null);
+  const [answers, setAnswers] = useState<Record<string, boolean>>({});
   const [assigned, setAssigned] = useState<Variant>("A");
-  const variant = experiment ? (override ?? assigned) : "A";
+  const variant = experiment ? assigned : "A";
   const [prefill, setPrefill] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
   const tracked = useRef(new Set<string>());
   const viewed = useRef<HTMLDivElement>(null);
   const focusTitle = () =>
@@ -134,6 +112,7 @@ export default function Coach({
     return () => observer.disconnect();
   }, [story, tab, variant]);
   function expired() {
+    setAnswers({});
     setStory(null);
     setStarted(false);
     setError("This session ended. Choose a profile to start again.");
@@ -182,6 +161,7 @@ export default function Coach({
     }
   }
   function switchProfile() {
+    setAnswers({});
     setStory(null);
     setError("");
     setTab("Overview");
@@ -220,8 +200,6 @@ export default function Coach({
       track("cta_completed");
     }
   }
-  const a = insights ? readCounts(storage(), "A") : null,
-    b = insights ? readCounts(storage(), "B") : null;
   return (
     <>
       <header className="mast">
@@ -233,18 +211,6 @@ export default function Coach({
             Score Coach
           </div>
           <div className="tools">
-            <button
-              className="quiet"
-              disabled={!!busy}
-              onClick={() => {
-                setInsights(true);
-                dialog.current?.showModal();
-              }}
-              aria-label="Demo insights"
-            >
-              <ChartNoAxesColumn size={18} />
-              <span>Demo insights</span>
-            </button>
             {started && (
               <button
                 className="quiet"
@@ -378,7 +344,13 @@ export default function Coach({
                   />
                 </>
               ) : tab === "Accounts" ? (
-                <Accounts story={story} />
+                <Accounts
+                  story={story}
+                  answers={answers}
+                  onAnswer={(id, value) =>
+                    setAnswers((prev) => ({ ...prev, [id]: value }))
+                  }
+                />
               ) : tab === "Loan tools" ? (
                 <LoanTools
                   key={story.report.id}
@@ -418,75 +390,6 @@ export default function Coach({
           </section>
         )}
       </main>
-      <dialog
-        ref={dialog}
-        aria-labelledby="insights-title"
-        onClose={() => setInsights(false)}
-      >
-        <div className="split">
-          <h2 id="insights-title">Demo insights</h2>
-          <button
-            className="quiet"
-            aria-label="Close"
-            onClick={() => dialog.current?.close()}
-          >
-            <X />
-          </button>
-        </div>
-        <p>
-          Counts stay in this browser tab. Only event names and variants are
-          recorded. Storage may be unavailable in private mode.
-        </p>
-        <h3>Repayment prompt</h3>
-        <p>
-          A shows a general prompt. B offers a ₹30,000 scenario on Rahul’s card.
-          Switch profiles to try another version.
-        </p>
-        <fieldset disabled={!experiment || !!story}>
-          <legend>
-            {!experiment
-              ? "Experiment off"
-              : story
-                ? "Current version " + variant
-                : "Preview a version"}
-          </legend>
-          {([null, "A", "B"] as const).map((v) => (
-            <button
-              key={String(v)}
-              aria-pressed={override === v}
-              onClick={() => setOverride(v)}
-            >
-              {v ?? "Auto (" + assigned + ")"}
-            </button>
-          ))}
-        </fieldset>
-        {a && b && (
-          <table>
-            <caption>Local demo counters</caption>
-            <thead>
-              <tr>
-                <th>Event</th>
-                <th>A</th>
-                <th>B</th>
-              </tr>
-            </thead>
-            <tbody>
-              {events.map((event, i) => (
-                <tr key={event}>
-                  <td>{labels[i]}</td>
-                  <td>{a[event]}</td>
-                  <td>{b[event]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-        <p>
-          CTA means the simulator button. One completion counts per eligible
-          profile view. Repeated runs and manual previews make these
-          illustrative counts.
-        </p>
-      </dialog>
     </>
   );
 }

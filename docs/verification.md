@@ -49,9 +49,9 @@ The new route and experience tests went in before implementation. The final loca
 
 Chrome at 1360 × 920 and 390 × 844 passed keyboard activation, amount focus, Escape, retry, session loss, sign-out and overflow checks. axe reported zero violations for its WCAG 2.0 and 2.1 A/AA rules on seven views at each width. Manual screen-reader testing and other browser engines remain unverified.
 
-Open **Demo insights** before choosing a profile. Auto assigns A or B with equal probability per tab. A opens a blank simulator. B offers Rahul an editable ₹30,000 example. Both use the same server rules. Set SIMULATOR_EXPERIMENT=off and restart to force A. The browser suite exercises both previews with the experiment enabled. Unit tests verify the off switch.
+The app assigns A or B with equal probability per tab. A opens a blank simulator. B offers Rahul an editable ₹30,000 example. Both use the same server rules. Set SIMULATOR_EXPERIMENT=off and restart to force A. The browser suite exercises both variants via session storage with the experiment enabled. Unit tests verify the off switch.
 
-The hypothesis is that a specific example increases successful simulations. Compare cta_completed divided by cta_seen within each variant, counting at most one completion per exposed profile opening. Repeated simulations still contribute to simulator_used. A direct tab visit without exposure contributes only to usage. Manual previews and repeat visits make these counters illustrative. No external analytics, replay, personal fields or real experiment. Before a real trial define the randomisation unit, sample size, duration and stop criteria. Watch for calculation errors, confusing suggestions and mistaken expectations of a real payment.
+The hypothesis is that a specific example increases successful simulations. Compare cta_completed divided by cta_seen within each variant, counting at most one completion per exposed profile opening. Repeated simulations still contribute to simulator_used. A direct tab visit without exposure contributes only to usage. Repeat visits make these counters illustrative. No external analytics, replay, personal fields or real experiment. Before a real trial define the randomisation unit, sample size, duration and stop criteria. Watch for calculation errors, confusing suggestions and mistaken expectations of a real payment.
 
 ## Latency
 

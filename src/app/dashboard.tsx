@@ -246,7 +246,15 @@ export function Overview({
   );
 }
 
-export function Accounts({ story }: { story: Story }) {
+export function Accounts({
+  story,
+  answers,
+  onAnswer,
+}: {
+  story: Story;
+  answers: Record<string, boolean>;
+  onAnswer: (id: string, value: boolean) => void;
+}) {
   const {
     report,
     analysis: { metrics: m },
@@ -271,14 +279,38 @@ export function Accounts({ story }: { story: Story }) {
                 ? "Security unknown"
                 : a.secured
                   ? "Secured"
-                  : "Unsecured"}{" "}
-              ·{" "}
-              {a.recognised === null
-                ? "Recognition unknown"
-                : a.recognised
-                  ? "Recognised"
-                  : "Unfamiliar"}
+                  : "Unsecured"}
             </p>
+            <fieldset className="recognition">
+              <legend>
+                Do you recognise this account?
+                <span className="sr-only"> {a.lender}</span>
+              </legend>
+              <div>
+                {[true, false].map((value) => (
+                  <label key={String(value)}>
+                    <input
+                      type="radio"
+                      name={`recognise-${a.id}`}
+                      checked={answers[a.id] === value}
+                      onChange={() => onAnswer(a.id, value)}
+                    />
+                    {value ? "Yes" : "No"}
+                  </label>
+                ))}
+              </div>
+              <p>
+                Demo report · {a.recognised === null
+                  ? "Recognition unknown"
+                  : a.recognised ? "Recognised" : "Unfamiliar"}.
+                Your answer stays on this page and leaves the report and analysis unchanged.
+              </p>
+              <p role="status">
+                {answers[a.id] === false
+                  ? "Marked as unfamiliar. Check the lender and account details against your records. No dispute has been sent."
+                  : answers[a.id] === true ? "You recognise this account." : ""}
+              </p>
+            </fieldset>
             <dl>
               {[
                 ["Balance", money(a.balancePaise)],

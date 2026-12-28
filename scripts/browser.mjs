@@ -42,12 +42,11 @@ try {
         );
       assert.equal(scan.violations.length, 0);
     }
+    const variant = width === 390 ? "B" : "A";
+    await page.addInitScript((v) => sessionStorage.setItem("score-coach:v1:variant", v), variant);
     await page.goto(origin, { waitUntil: "networkidle" });
     await check("home");
-    const variant = width === 390 ? "B" : "A";
-    await click(/Demo insights/);
-    await page.getByRole("button", { name: variant, exact: true }).click();
-    await page.keyboard.press("Escape");
+    assert.equal(await page.getByRole("button", { name: "Demo insights" }).count(), 0);
     await page.route(
       "**/api/v1/reports/*/analyses",
       (route) => route.fulfill({ status: 503 }),
@@ -57,9 +56,6 @@ try {
     await see("couldn’t load");
     await page.reload({ waitUntil: "networkidle" });
     await page.getByRole("button", { name: "End session" }).waitFor();
-    await click(/Demo insights/);
-    await page.getByRole("button", { name: variant, exact: true }).click();
-    await page.keyboard.press("Escape");
     await click(/Rahul/);
     await see("Lake Bank");
     await check("dashboard");
@@ -120,10 +116,6 @@ try {
     await see("80%");
     await click(/Refresh report/);
     await see("Lake Bank");
-    await click(/Demo insights/);
-    await see("Simulations");
-    await check("insights");
-    await page.keyboard.press("Escape");
     await click(/Switch profile/);
     await click(/Priya/);
     await see("River Bank");
@@ -149,6 +141,20 @@ try {
     assert.equal(revoke.status(), 204);
     await click(/Refresh report/);
     await see("This session ended");
+    await click(/^Accounts/);
+    const group = (name) => page.getByRole("group", { name });
+    const hill = group(/Hill Finance/);
+    const river = group(/River Bank/);
+    await hill.getByLabel("Yes").check();
+    await river.getByLabel("No").check();
+    await see("Marked as unfamiliar");
+    await check("recognition");
+    await click(/^Overview/);
+    await click(/^Accounts/);
+    assert.ok(await hill.getByLabel("Yes").isChecked());
+    assert.ok(await river.getByLabel("No").isChecked());
+    await river.getByLabel("Yes").check();
+    assert.equal(await page.getByText(/Marked as unfamiliar/).count(), 0);
     await click(/Rahul/);
     await see("Lake Bank");
     await click(/End session/);

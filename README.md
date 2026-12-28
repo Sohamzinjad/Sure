@@ -6,6 +6,8 @@ Score Coach helps borrowers read a credit report, choose what to work on first a
 
 [Run the demo locally](#run-locally) · No public demo is deployed.
 
+Under **Accounts**, answer Yes or No for each lender. Answers last until you switch profiles, end the session or reload the page. The report and analysis stay unchanged. The header no longer shows Demo insights.
+
 ## Three-step demo
 
 1. Start the app locally and select Rahul to see the report and ranked recommendations.

@@ -10,3 +10,4 @@ src/generated/
 *.log
 next-env.d.ts
 .neon
+.vercel

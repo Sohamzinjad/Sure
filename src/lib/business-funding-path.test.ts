@@ -93,7 +93,6 @@ describe("business-path-v1", () => {
         ...fixture,
         supplyType: "GOODS",
         businessState: "UTTARAKHAND",
-        supplyType: "GOODS",
         annualTurnoverPaise: "200000001",
       }).gst.status,
     ).toBe("ABOVE_THRESHOLD");

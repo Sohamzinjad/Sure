@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState, useEffect, useLayoutEffect } from "react";
 import {
   ArrowRight,
   ArrowLeft,
@@ -29,7 +29,7 @@ import { ReportChat } from "./report-chat";
 import { LoanTools } from "./loan-tools";
 import { ActionPlanView } from "./action-plan-view";
 import { ReadinessCard } from "./readiness-card";
-import { Overview, Accounts, Simulator } from "./dashboard";
+import { Overview, Accounts, Simulator, isFirstReport } from "./dashboard";
 
 const tabs = [
   "Overview",
@@ -77,6 +77,7 @@ export default function Coach({
   const [prefill, setPrefill] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const tracked = useRef(new Set<string>());
+  const accountTarget = useRef<string | null>(null);
   const viewed = useRef<HTMLDivElement>(null);
   const focusTitle = () =>
     requestAnimationFrame(() => {
@@ -180,15 +181,28 @@ export default function Coach({
       setBusy("");
     }
   }
+  // Focus the new panel before paint so a later frame cannot interrupt typing.
+  useLayoutEffect(() => {
+    const panel = viewed.current;
+    if (!panel) return;
+    if (tab === "Accounts" && accountTarget.current) {
+      const account = document.getElementById(
+        "account-" + accountTarget.current,
+      );
+      accountTarget.current = null;
+      if (account) {
+        account.focus({ preventScroll: true });
+        account.scrollIntoView({ block: "start" });
+        return;
+      }
+    }
+    const target = panel.querySelector<HTMLElement>("#amount") ?? panel;
+    target.focus({ preventScroll: true });
+    panel.previousElementSibling?.scrollIntoView({ block: "start" });
+  }, [tab]);
+
   function jump(next: Tab, amount = "") {
     if (tab === next) return;
-    requestAnimationFrame(() => {
-      const panel = viewed.current;
-      if (!panel) return;
-      const target = panel.querySelector<HTMLElement>("#amount") ?? panel;
-      target.focus({ preventScroll: true });
-      panel.previousElementSibling?.scrollIntoView({ block: "start" });
-    });
     setPrefill(amount);
     setTab(next);
     setError("");
@@ -333,15 +347,25 @@ export default function Coach({
             <div ref={viewed} tabIndex={-1} className="panels">
               {tab === "Overview" ? (
                 <>
-                  <Overview story={story} variant={variant} jump={jump} />
-                  <ReadinessCard
-                    key={story.analysis.id}
+                  <Overview
                     story={story}
-                    onViewed={() => track("readiness_viewed")}
-                    onExpired={expired}
-                    jumpToTools={() => jump("Loan tools")}
-                    jumpToSimulator={(amount) => jump("Simulator", amount)}
+                    variant={variant}
+                    jump={jump}
+                    openAccount={(id) => {
+                      accountTarget.current = id;
+                      jump("Accounts");
+                    }}
                   />
+                  {!isFirstReport(story) && (
+                    <ReadinessCard
+                      key={story.analysis.id}
+                      story={story}
+                      onViewed={() => track("readiness_viewed")}
+                      onExpired={expired}
+                      jumpToTools={() => jump("Loan tools")}
+                      jumpToSimulator={(amount) => jump("Simulator", amount)}
+                    />
+                  )}
                 </>
               ) : tab === "Accounts" ? (
                 <Accounts

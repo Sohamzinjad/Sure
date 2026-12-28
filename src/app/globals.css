@@ -1046,3 +1046,39 @@ nav {
 .recognition [role="status"] {
   font-weight: 600;
 }
+
+.first-intro {
+  padding: clamp(24px, 4vw, 44px);
+  background: radial-gradient(ellipse at 100% 0, #23725e, transparent 72%), #093e34;
+  border-radius: 22px;
+  color: white;
+}
+.first-intro svg { color: #c4ee9e; }
+.first-intro h2 { margin: 18px 0 8px; font-size: clamp(2rem, 4vw, 3rem); }
+.first-intro p { max-width: 56ch; color: #e1f2ea; }
+.first-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 265px), 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+.first-guide article {
+  padding: 24px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+.first-guide svg { color: var(--green); }
+.first-guide h3 { margin: 16px 0 8px; }
+.review-link { margin-top: 12px; }
+.account { scroll-margin-top: 18px; }
+.account:focus { outline: 3px solid var(--green); outline-offset: 3px; }
+.factors article { overflow-wrap: anywhere; }
+@media (max-width: 540px) {
+  nav[aria-label="Report sections"] {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .workspace h1 { font-size: clamp(1.8rem, 7.6vw, 2.5rem); }
+  .factors h3 { min-height: 2.7em; }
+}

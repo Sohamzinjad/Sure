@@ -131,13 +131,15 @@ Immutability is an application guarantee. No update path is exposed and simulati
 
 The server renders the public catalogue. Cookie presence controls visibility of the logout button on reload. Every private API authenticates independently. Selection requests the report before analysis so a failed analysis can be retried using the existing snapshot. Refresh reads both saved resources. Expiry returns to selection. Switching unmounts the simulator and discards its input. No report or cookie is copied into browser storage by the app.
 
-The dashboard separates dated facts, prioritised actions and hypothetical results. Unknown DPD remains visible beside the observation count. Text accompanies charts and status colours. Keyboard users can open a recommendation directly into the amount field. Font files and illustrations are local.
+The dashboard separates dated facts, prioritised actions and hypothetical results. Unknown DPD remains visible beside the observation count. Text accompanies charts and status colours. Keyboard users can open a recommendation directly into the amount field. On tab changes, a layout effect moves focus before paint. This lets someone open Coach, focus the question field immediately and press Enter without a delayed panel focus interrupting submission. Font files and illustrations are local.
 
 ### Modules 4.10.1–4.10.4 • Measurement and verification
 
-Session storage holds only allowlisted counters and a per-tab variant. Exposure uses viewport intersection once per recommendation or eligible prompt per profile opening. A successful simulation increments usage every time and completion only once after exposure. Refresh preserves that distinction. Blocked storage falls back to the generic prompt and suppresses counters. See [test procedure, limits and pre-release work](verification.md).
+Overview selects content from the snapshot and analysis. A report with no score, accounts or enquiries gets a first-report guide. When utilisation and payment history are missing and an overdue or unfamiliar account is flagged, the summary shows account details. For example, River Bank’s ₹25,000 comes from its reported overdue amount and the review link focuses its account ID. Hill Finance is counted separately for verification. These display choices leave v1 metrics, ranking and readiness decisions unchanged.
 
 Coach keeps recognition answers in memory by account ID. They survive tab changes and report refreshes, and clear on profile switch, session end, expiry or page reload. For example, marking River Bank unfamiliar leaves Hill Finance independent and the original analysis intact. No answer goes to storage, analytics or the API. The Demo insights button, dialog and manual variant preview have been removed. Prompt assignment remains automatic.
+
+Session storage holds only allowlisted counters and a per-tab variant. Exposure uses viewport intersection once per recommendation or eligible prompt per profile opening. A successful simulation increments usage every time and completion only once after exposure. Refresh preserves that distinction. Blocked storage falls back to the generic prompt and suppresses counters. See [test procedure, limits and pre-release work](verification.md).
 
 ### Module 4.11 • Privacy-first AI Coach
 

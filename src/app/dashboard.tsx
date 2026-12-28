@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  BookOpen,
+  ListChecks,
+  Wallet,
   CalendarDays,
   Check,
   CircleHelp,
@@ -88,95 +91,188 @@ function Gauge({ score }: { score: number | null }) {
   );
 }
 
+export function isFirstReport({ report }: Story) {
+  return (
+    report.score === null && !report.accounts.length && !report.enquiries.length
+  );
+}
+
+function FirstReport() {
+  return (
+    <section className="first-report" aria-labelledby="first-title">
+      <div className="first-intro">
+        <BookOpen size={32} />
+        <h2 id="first-title">Your first credit report</h2>
+        <p>
+          This report lists no credit accounts yet. There’s no score to show.
+          That’s different from having a low score.
+        </p>
+      </div>
+      <div className="first-guide">
+        <article>
+          <CreditCard />
+          <h3>What goes into a score?</h3>
+          <p>
+            A score summarises your credit history, including how much you owe
+            and when you make payments.
+          </p>
+        </article>
+        <article>
+          <Search />
+          <h3>Check your first account</h3>
+          <p>
+            When an account appears, compare the lender, opening date and
+            balance with your statement.
+          </p>
+        </article>
+        <article>
+          <CalendarDays />
+          <h3>Keep track of due dates</h3>
+          <p>
+            If you take out a loan or use a card, set a reminder a few days
+            before each payment is due.
+          </p>
+        </article>
+      </div>
+    </section>
+  );
+}
+
+function AccountSummary({ story }: { story: Story }) {
+  const { accounts } = story.report;
+  const { unrecognisedAccountIds, overdueAccountIds } = story.analysis.metrics;
+  const overdue = accounts.filter((a) => overdueAccountIds.includes(a.id));
+  const loans = accounts.filter((a) => a.type !== "CARD" && a.recognised);
+  const unfamiliar = accounts.filter((a) =>
+    unrecognisedAccountIds.includes(a.id),
+  );
+  return (
+    <>
+      {overdue.map((a) => (
+        <article key={a.id}>
+          <h3>
+            <Wallet />
+            Reported overdue
+          </h3>
+          <strong>{money(a.overduePaise)}</strong>
+          <p>{a.lender}</p>
+        </article>
+      ))}
+      <article>
+        <h3>
+          <Search />
+          Accounts to verify
+        </h3>
+        <strong>{unfamiliar.length}</strong>
+        <p>{unfamiliar.map((a) => a.lender).join(", ")}</p>
+      </article>
+      <article>
+        <h3>
+          <ShieldCheck />
+          Recognised loans
+        </h3>
+        <strong>{loans.length}</strong>
+        <p>{loans.map((a) => a.lender).join(", ")}</p>
+      </article>
+      <article>
+        <h3>
+          <ListChecks />
+          Total reported accounts
+        </h3>
+        <strong>{accounts.length}</strong>
+        <p>Includes unfamiliar accounts</p>
+      </article>
+    </>
+  );
+}
+
 export function Overview({
   story,
   variant,
+  openAccount,
   jump,
 }: {
   story: Story;
   variant: Variant;
+  openAccount: (id: string) => void;
   jump: (next: "Accounts" | "Simulator", amount?: string) => void;
 }) {
   const {
     analysis: { metrics: m, recommendations },
     report,
   } = story;
-  const total = m.secured + m.unsecured + m.unknownSecurity;
+  if (isFirstReport(story)) return <FirstReport />;
+  const review =
+    m.utilisation.overallPct === null &&
+    m.onTimePct === null &&
+    (m.overdueAccountIds.length > 0 || m.unrecognisedAccountIds.length > 0);
   const maths = buildOverviewMaths(report, story.analysis);
   return (
     <>
       <div className="summary">
         <Gauge score={report.score} />
         <div className="factors">
-          <article>
-            <h3>
-              <CreditCard />
-              Card utilisation
-            </h3>
-            <strong>{pct(m.utilisation.overallPct)}</strong>
-            {m.utilisation.overallPct === null ? (
-              <p>No eligible card limit</p>
-            ) : (
-              <>
-                <Bar value={m.utilisation.overallPct} />
-                <p>Across eligible cards</p>
-              </>
-            )}
-            <MathsDrawer maths={maths.utilisation} />
-          </article>
-          <article>
-            <h3>
-              <CalendarDays />
-              On-time payments
-            </h3>
-            <strong>{pct(m.onTimePct)}</strong>
-            <p>
-              {m.observedPeriods
-                ? m.onTimePeriods +
-                  " of " +
-                  m.observedPeriods +
-                  " observed · " +
-                  pct(m.coveragePct) +
-                  " coverage"
-                : "No observed payments"}
-            </p>
-            <MathsDrawer maths={maths.payments} />
-          </article>
-          <article>
-            <h3>
-              <History />
-              Oldest account
-            </h3>
-            <strong>
-              {m.oldestMonths === null
-                ? "Unavailable"
-                : Math.floor(m.oldestMonths / 12) +
-                  "y " +
-                  (m.oldestMonths % 12) +
-                  "m"}
-            </strong>
-            <p>
-              {total
-                ? m.secured +
-                  " secured · " +
-                  m.unsecured +
-                  " unsecured" +
-                  (m.unknownSecurity
-                    ? " · " + m.unknownSecurity + " unknown"
-                    : "")
-                : "No eligible accounts"}
-            </p>
-            <MathsDrawer maths={maths.age} />
-          </article>
-          <article>
-            <h3>
-              <Search />
-              Hard enquiries
-            </h3>
-            <strong>{m.recentHardEnquiries}</strong>
-            <p>Past six months · {m.recentSoftEnquiries} soft</p>
-            <MathsDrawer maths={maths.enquiries} />
-          </article>
+          {review ? (
+            <AccountSummary story={story} />
+          ) : (
+            <>
+              {m.utilisation.overallPct !== null && (
+                <article>
+                  <h3>
+                    <CreditCard />
+                    Card utilisation
+                  </h3>
+                  <strong>{pct(m.utilisation.overallPct)}</strong>
+                  <Bar value={m.utilisation.overallPct} />
+                  <p>Across eligible cards</p>
+                  <MathsDrawer maths={maths.utilisation} />
+                </article>
+              )}
+              {m.onTimePct !== null && (
+                <article>
+                  <h3>
+                    <CalendarDays />
+                    On-time payments
+                  </h3>
+                  <strong>{pct(m.onTimePct)}</strong>
+                  <p>
+                    {m.onTimePeriods} of {m.observedPeriods} observed
+                    {m.coveragePct !== null &&
+                      " · " + pct(m.coveragePct) + " coverage"}
+                  </p>
+                  <MathsDrawer maths={maths.payments} />
+                </article>
+              )}
+              {m.oldestMonths !== null && (
+                <article>
+                  <h3>
+                    <History />
+                    Oldest account
+                  </h3>
+                  <strong>
+                    {Math.floor(m.oldestMonths / 12)}y {m.oldestMonths % 12}m
+                  </strong>
+                  <p>
+                    {m.secured} secured · {m.unsecured} unsecured
+                    {m.unknownSecurity > 0 &&
+                      " · " + m.unknownSecurity + " unknown"}
+                  </p>
+                  <MathsDrawer maths={maths.age} />
+                </article>
+              )}
+              <article>
+                <h3>
+                  <Search />
+                  Hard enquiries
+                </h3>
+                <strong>{m.recentHardEnquiries}</strong>
+                <p>Past six months · {m.recentSoftEnquiries} soft</p>
+                {report.enquiries.length > 0 && (
+                  <MathsDrawer maths={maths.enquiries} />
+                )}
+              </article>
+            </>
+          )}
         </div>
       </div>
       <div className="split next">
@@ -192,7 +288,11 @@ export function Overview({
           );
           const eligible = r.ruleId === "HIGH_UTILISATION";
           const specific =
-            eligible && variant === "B" && report.profileId === "rahul-v1";
+            eligible &&
+            variant === "B" &&
+            rows.length === 1 &&
+            rows[0].balancePaise !== null &&
+            BigInt(rows[0].balancePaise) >= 3000000n;
           return (
             <article
               key={r.rank}
@@ -220,8 +320,20 @@ export function Overview({
                   </p>
                 )}
                 <p>
-                  {r.reason} {r.action}
+                  {!review && r.reason + " "}
+                  {r.action}
                 </p>
+                {(r.ruleId === "CURRENT_OVERDUE" ||
+                  r.ruleId === "UNRECOGNISED_ACCOUNT") &&
+                  rows.map((a) => (
+                    <button
+                      key={a.id}
+                      className="textlink review-link"
+                      onClick={() => openAccount(a.id)}
+                    >
+                      Review {a.lender} account <ArrowRight size={16} />
+                    </button>
+                  ))}
                 {eligible && (
                   <button
                     data-view="cta"
@@ -267,7 +379,13 @@ export function Accounts({
       {report.accounts.map((a) => {
         const card = m.utilisation.cards.find((c) => c.accountId === a.id);
         return (
-          <article className="surface account" key={a.id}>
+          <article
+            className="surface account"
+            key={a.id}
+            id={"account-" + a.id}
+            tabIndex={-1}
+            aria-label={a.lender}
+          >
             <div className="line">
               <Landmark />
               <h2>{a.lender}</h2>
@@ -300,15 +418,21 @@ export function Accounts({
                 ))}
               </div>
               <p>
-                Demo report · {a.recognised === null
+                Demo report ·{" "}
+                {a.recognised === null
                   ? "Recognition unknown"
-                  : a.recognised ? "Recognised" : "Unfamiliar"}.
-                Your answer stays on this page and leaves the report and analysis unchanged.
+                  : a.recognised
+                    ? "Recognised"
+                    : "Unfamiliar"}
+                . Your answer stays on this page and leaves the report and
+                analysis unchanged.
               </p>
               <p role="status">
                 {answers[a.id] === false
                   ? "Marked as unfamiliar. Check the lender and account details against your records. No dispute has been sent."
-                  : answers[a.id] === true ? "You recognise this account." : ""}
+                  : answers[a.id] === true
+                    ? "You recognise this account."
+                    : ""}
               </p>
             </fieldset>
             <dl>

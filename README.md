@@ -6,7 +6,7 @@ Score Coach helps borrowers read a credit report, choose what to work on first a
 
 [Run the demo locally](#run-locally) · [Live synthetic demo](https://sured-six.vercel.app/)
 
-Under **Accounts**, answer Yes or No for each lender. Answers last until you switch profiles, end the session or reload the page. The report and analysis stay unchanged. The header no longer shows Demo insights.
+Under **Accounts**, answer Yes or No for each lender. Answers last until you switch profiles, end the session or reload the page. The report and analysis stay unchanged. Priya’s overview links directly to each loan for review. Sneha’s first report explains why there is no score yet. Rahul’s dashboard shows card usage and payment history.
 
 ## Three-step demo
 
@@ -44,6 +44,8 @@ Use the default `npm run build` command on Vercel. It generates the Prisma clien
 Check [health](http://localhost:3000/health) or [the catalogue](http://localhost:3000/api/v1/demo-profiles). Only health runs without a database. Next.js reads the pooled DATABASE_URL from .env.local. Prisma Migrate uses DATABASE_URL_UNPOOLED when available. Keep both URLs on the same branch. Run `npm run check` for schema validation, client generation, lint, types, Vitest and production build.
 
 With the server running, use `node scripts/smoke.mjs http://127.0.0.1:3000` to compare the catalogue and rendered page with a read-only database query. Adjust the port to match the server.
+
+With a disposable local database and Playwright Chromium installed, run `node scripts/browser.mjs http://localhost:3000` to check desktop and mobile navigation, including immediate keyboard input in Coach.
 
 ### Anonymous session walkthrough
 

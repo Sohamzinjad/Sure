@@ -58,6 +58,8 @@ try {
     await page.getByRole("button", { name: "End session" }).waitFor();
     await click(/Rahul/);
     await see("Lake Bank");
+    await see("Card utilisation");
+    await see("On-time payments");
     await check("dashboard");
     const prompt = page.getByRole("button", {
       name: variant === "B" ? /Try a ₹30,000/ : /Simulate repayment/,
@@ -74,8 +76,28 @@ try {
       await page.locator("#amount").inputValue(),
       variant === "B" ? "30000" : "",
     );
+    // Focus the mobile composer as soon as it mounts, before the next paint.
+    if (width === 390) {
+      await page.evaluate(() => {
+        const observer = new MutationObserver(() => {
+          const input = document.querySelector("#question");
+          if (!input) return;
+          observer.disconnect();
+          input.focus();
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+      });
+    }
     await click(/^Coach$/);
     const question = page.getByLabel("Ask about this report");
+    if (width === 390) {
+      await question.waitFor();
+      await page.evaluate(() => new Promise(requestAnimationFrame));
+      assert.ok(
+        await question.evaluate((input) => input === document.activeElement),
+        "Coach navigation stole focus from the mobile composer",
+      );
+    }
     await question.fill("What if I repay ₹50,000?");
     await question.press("Enter");
     await see("80% → 30%");
@@ -120,8 +142,23 @@ try {
     await click(/Priya/);
     await see("River Bank");
     await see("Hill Finance");
+    await see("Reported overdue");
+    await see("₹25,000");
+    await see("Accounts to verify");
+    await see("Recognised loans");
+    await see("Total reported accounts");
+    const checkOverview = async () => {
+      assert.equal(await page.getByText(/Unavailable|Show the maths/i).count(), 0);
+    };
+    await checkOverview();
     await check("priya");
-    await click(/^Accounts/);
+    for (const lender of ["River Bank", "Hill Finance"]) {
+      await click(new RegExp("Review " + lender + " account"));
+      const account = page.getByRole("article", { name: lender });
+      await account.waitFor();
+      assert.ok(await account.evaluate(el => el === document.activeElement));
+      if (lender === "River Bank") await click(/^Overview/);
+    }
     const group = (name) => page.getByRole("group", { name });
     const hill = group(/Hill Finance/);
     const river = group(/River Bank/);
@@ -141,7 +178,9 @@ try {
     await see("Hill Finance");
     await click(/Switch profile/);
     await click(/Sneha/);
-    await see("no credit accounts");
+    await see("Your first credit report");
+    await checkOverview();
+    assert.equal(await page.locator(".score, .factors, .readiness-list").count(), 0);
     await check("sneha");
     await click(/^Coach$/);
     await question.fill("Repay 30000");

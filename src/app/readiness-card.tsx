@@ -79,46 +79,62 @@ export function ReadinessCard({
               : ""}
           </p>
           <ul className="readiness-list">
-            {data.gates.map((gate) => (
-              <li key={gate.id} className="readiness-item">
-                <div className="split" style={{ flexWrap: "wrap" }}>
-                  <strong>{gate.label}</strong>
-                  <span className={statusClass[gate.status]}>
-                    {statusLabel[gate.status]}
-                  </span>
-                </div>
-                <p>{gate.evidence}</p>
-                <p className="evidence">{gate.nextStep}</p>
-                {gate.id === "UTILISATION_UNDER_30" &&
-                  gate.status === "NOT_YET" &&
-                  gate.repaymentTo30Paise && (
-                    <button
-                      type="button"
-                      className="textlink"
-                      onClick={() => {
-                        const paise = BigInt(gate.repaymentTo30Paise!);
-                        const frac = paise % 100n;
-                        const rupees =
-                          (paise / 100n).toString() +
-                          (frac ? "." + String(frac).padStart(2, "0") : "");
-                        jumpToSimulator(rupees);
-                      }}
-                    >
-                      Simulate this amount <ArrowRight size={15} />
-                    </button>
+            {data.gates
+              .filter(
+                (gate) =>
+                  gate.id !== "UTILISATION_UNDER_30" ||
+                  story.analysis.metrics.utilisation.overallPct !== null,
+              )
+              .map((gate) => (
+                <li key={gate.id} className="readiness-item">
+                  <div className="split" style={{ flexWrap: "wrap" }}>
+                    <strong>{gate.label}</strong>
+                    <span className={statusClass[gate.status]}>
+                      {statusLabel[gate.status]}
+                    </span>
+                  </div>
+                  {gate.id === "FOIR_COMFORTABLE" &&
+                  gate.status === "NEEDS_INPUT" ? (
+                    <p>
+                      Enter your monthly income and repayments to check this
+                      ratio.
+                    </p>
+                  ) : (
+                    <>
+                      <p>{gate.evidence}</p>
+                      <p className="evidence">{gate.nextStep}</p>
+                    </>
                   )}
-                {gate.id === "FOIR_COMFORTABLE" &&
-                  gate.status === "NEEDS_INPUT" && (
-                    <button
-                      type="button"
-                      className="textlink"
-                      onClick={jumpToTools}
-                    >
-                      Open FOIR calculator <ArrowRight size={15} />
-                    </button>
-                  )}
-              </li>
-            ))}
+                  {gate.id === "UTILISATION_UNDER_30" &&
+                    gate.status === "NOT_YET" &&
+                    gate.repaymentTo30Paise && (
+                      <button
+                        type="button"
+                        className="textlink"
+                        onClick={() => {
+                          const paise = BigInt(gate.repaymentTo30Paise!);
+                          const frac = paise % 100n;
+                          const rupees =
+                            (paise / 100n).toString() +
+                            (frac ? "." + String(frac).padStart(2, "0") : "");
+                          jumpToSimulator(rupees);
+                        }}
+                      >
+                        Simulate this amount <ArrowRight size={15} />
+                      </button>
+                    )}
+                  {gate.id === "FOIR_COMFORTABLE" &&
+                    gate.status === "NEEDS_INPUT" && (
+                      <button
+                        type="button"
+                        className="textlink"
+                        onClick={jumpToTools}
+                      >
+                        Open FOIR calculator <ArrowRight size={15} />
+                      </button>
+                    )}
+                </li>
+              ))}
           </ul>
           <p className="notice" style={{ marginTop: 14 }}>
             <ShieldCheck size={18} aria-hidden="true" />

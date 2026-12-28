@@ -111,10 +111,6 @@ export function ReportChat({
               <div className="bubble mine">{turn.question}</div>
               <div className="bubble">
                 {turn.reply}
-                <small>
-                  {turn.source === "openai" ? "AI-assisted" : "Local rules"} ·
-                  Report {analysis.ruleVersion}
-                </small>
               </div>
             </div>
           ))}

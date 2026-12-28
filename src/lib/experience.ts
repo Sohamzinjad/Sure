@@ -20,6 +20,11 @@ export const events = [
   "plan_task_completed",
   "readiness_viewed",
   "negotiation_pack_generated",
+  "allocation_compared",
+  "student_guide_viewed",
+  "moratorium_option_compared",
+  "business_path_viewed",
+  "gst_check_viewed",
 ] as const;
 type EventName = (typeof events)[number];
 export type Variant = "A" | "B";

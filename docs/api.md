@@ -17,6 +17,9 @@ The [strict Zod schemas](../src/lib/contracts.ts) define all JSON fields, enums 
 | GET /api/v1/analyses/{id}/plan | path | 200 actionPlan | Implemented |
 | GET /api/v1/analyses/{id}/readiness | path | 200 readinessReport | Implemented |
 | POST /api/v1/analyses/{id}/negotiation-pack | negotiationPackInput | 200 negotiationPackResult | Implemented |
+| POST /api/v1/analyses/{id}/card-allocation | allocationInput | 200 allocationResult | Implemented |
+| POST /api/v1/tools/student-loan-guide | studentGuideInput | 200 studentGuideResult | Implemented (owner-session required) |
+| POST /api/v1/tools/business-funding-path | businessPathInput | 200 businessPathResult | Implemented (owner-session required) |
 | POST /api/v1/tools/foir | foirInput | 200 foirResult | Implemented (stateless) |
 | POST /api/v1/tools/ltv | ltvInput | 200 ltvResult | Implemented (stateless) |
 | POST /api/v1/tools/loan-savings | loanSavingsInput | 200 loanSavingsResult | Implemented (stateless) |
@@ -116,3 +119,5 @@ Responses return `Cache-Control: no-store` with `{ "reply": string, "topic": Top
 - `GET /api/v1/analyses/{id}/plan` requires a valid `sc_demo` session owning the analysis and its parent report (`401`/`404`) and returns a deterministic `plan-v1` task list grouped across Weeks 1–13 with `Cache-Control: no-store`.
 - `GET /api/v1/analyses/{id}/readiness` requires a valid `sc_demo` session owning the analysis and its parent report (`401`/`404`) and returns a deterministic `readiness-v1` assessment across five gates (`NO_CURRENT_OVERDUE`, `UTILISATION_UNDER_30`, `ENQUIRIES_UNDER_THRESHOLD`, `NO_UNVERIFIED_ACCOUNTS`, `FOIR_COMFORTABLE`) with `Cache-Control: no-store`. Missing income keeps `FOIR_COMFORTABLE` as `NEEDS_INPUT`.
 - `POST /api/v1/analyses/{id}/negotiation-pack` requires a valid same-origin `sc_demo` session owning the analysis and its parent report (`401`/`403`/`404`), validates `negotiationPackInput` with strict Zod (`400`/`413`/`415`), and returns a deterministic `negotiation-v1` pack with `Cache-Control: no-store`. Current overdue or unrecognised accounts return `eligibility.status: "RESOLVE_FIRST"`; non-`LOW` utilisation or any known late payment returns `eligibility.status: "BUILD_FIRST"` pointing to the 90-day plan. Both withhold the email, strengths, ladder and talking points. When `ELIGIBLE`, `strengths` includes only favourable facts (`LOW` utilisation, `100%` on-time with `>= 50%` coverage, zero overdue and account age).
+- `POST /api/v1/analyses/{id}/card-allocation` enforces same-origin, session and ownership (`400`/`401`/`403`/`404`/`422`), evaluates `HOT_SPOTS_FIRST` and `COST_FIRST` (`allocate-v1`) on open recognised cards with known balances/limits (disabling `COST_FIRST` when any eligible card lacks APR), and returns `Cache-Control: no-store`.
+- `POST /api/v1/tools/student-loan-guide` and `POST /api/v1/tools/business-funding-path` require a valid same-origin `sc_demo` session (`401`/`403`/`400`/`422`), load versioned policy configs with provenance (`policyRefs`), and return `Cache-Control: no-store`.

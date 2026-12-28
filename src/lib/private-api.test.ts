@@ -3,6 +3,15 @@ import { GET as getReport } from "../app/api/v1/reports/[id]/route";
 import { POST as analyse } from "../app/api/v1/reports/[id]/analyses/route";
 import { GET as getAnalysis } from "../app/api/v1/analyses/[id]/route";
 import { POST as simulate } from "../app/api/v1/simulations/utilisation/route";
+import { POST as foirTool } from "../app/api/v1/tools/foir/route";
+import { POST as ltvTool } from "../app/api/v1/tools/ltv/route";
+import { POST as savingsTool } from "../app/api/v1/tools/loan-savings/route";
+import { GET as getPlan } from "../app/api/v1/analyses/[id]/plan/route";
+import { GET as getReadiness } from "../app/api/v1/analyses/[id]/readiness/route";
+import { POST as postNegotiation } from "../app/api/v1/analyses/[id]/negotiation-pack/route";
+import { POST as postCardAllocation } from "../app/api/v1/analyses/[id]/card-allocation/route";
+import { POST as postStudentGuide } from "../app/api/v1/tools/student-loan-guide/route";
+import { POST as postBusinessPath } from "../app/api/v1/tools/business-funding-path/route";
 import { demoSnapshot } from "./demo-snapshot";
 import { analysis, report, simulation } from "./contracts";
 import { analyseReport } from "./analysis";
@@ -236,11 +245,9 @@ test("coach rechecks the session after waiting for a provider", async () => {
   }
 });
 test("stateless loan tool routes enforce origin, content-type, strict Zod and no-store", async () => {
-  const { POST: foir } = await import("../app/api/v1/tools/foir/route");
-  const { POST: ltv } = await import("../app/api/v1/tools/ltv/route");
-  const { POST: savings } = await import(
-    "../app/api/v1/tools/loan-savings/route"
-  );
+  const foir = foirTool;
+  const ltv = ltvTool;
+  const savings = savingsTool;
   const badOrigin = new Request("http://localhost:3000/api/v1/tools/foir", {
     method: "POST",
     headers: { origin: "https://evil.example", "content-type": "application/json" },
@@ -308,7 +315,7 @@ test("stateless loan tool routes enforce origin, content-type, strict Zod and no
   expect((await okSavings.json()).breakEvenMonths).toBeGreaterThan(0);
 });
 test("plan endpoint enforces session and ownership and returns deterministic plan-v1", async () => {
-  const { GET } = await import("../app/api/v1/analyses/[id]/plan/route");
+  const GET = getPlan;
   const get = (cookie = true) => request(undefined, origin, cookie);
   expect((await GET(get(false), context(id))).status).toBe(401);
   expect((await GET(get(true), context("not-a-uuid"))).status).toBe(400);
@@ -322,7 +329,7 @@ test("plan endpoint enforces session and ownership and returns deterministic pla
   expect(body.tasks.length).toBeGreaterThanOrEqual(4);
 });
 test("readiness endpoint enforces session and ownership and returns readiness-v1", async () => {
-  const { GET } = await import("../app/api/v1/analyses/[id]/readiness/route");
+  const GET = getReadiness;
   const get = (cookie = true) => request(undefined, origin, cookie);
   expect((await GET(get(false), context(id))).status).toBe(401);
   expect((await GET(get(true), context("not-a-uuid"))).status).toBe(400);
@@ -337,9 +344,7 @@ test("readiness endpoint enforces session and ownership and returns readiness-v1
   expect(body.overallStatus).toBe("NOT_YET");
 });
 test("negotiation-pack endpoint enforces session, origin, ownership and strict body", async () => {
-  const { POST } = await import(
-    "../app/api/v1/analyses/[id]/negotiation-pack/route"
-  );
+  const POST = postNegotiation;
   const payload = {
     principalPaise: "500000000",
     currentAnnualRatePct: 9,
@@ -366,4 +371,101 @@ test("negotiation-pack endpoint enforces session, origin, ownership and strict b
   expect(body.eligibility.status).toBe("BUILD_FIRST");
   expect(body.email).toBeNull();
   expect(body.eligibility.reason).toMatch(/90-day plan/i);
+});
+test("v2 student-loan-guide and business-funding-path enforce origin, session and strict Zod", async () => {
+  const student = postStudentGuide;
+  const business = postBusinessPath;
+  const stuPayload = {
+    admissionConfirmed: true,
+    country: "INDIA",
+    courseMonths: 48,
+    totalCostPaise: "80000000",
+    requestedLoanPaise: "60000000",
+    annualRateBps: 1000,
+    familyAnnualIncomePaise: "72000000",
+    coApplicantMonthlyIncomePaise: "6000000",
+    coApplicantExistingEmisPaise: "800000",
+    repaymentMonths: 180,
+  };
+  expect((await student(request(stuPayload, origin, false))).status).toBe(401);
+  expect(
+    (await student(request(stuPayload, "https://evil.example"))).status,
+  ).toBe(403);
+  expect((await student(request({ ...stuPayload, extra: true }))).status).toBe(
+    400,
+  );
+  const stuOk = await student(request(stuPayload));
+  expect(stuOk.status).toBe(200);
+  expect(stuOk.headers.get("cache-control")).toBe("no-store");
+  expect((await stuOk.json()).ruleVersion).toBe("student-guide-v1");
+
+  const bizPayload = {
+    supplyType: "SERVICES",
+    specialCategoryState: false,
+    annualTurnoverPaise: "110000000",
+    interStateSupply: false,
+    ecommerceSupply: false,
+    specifiedCompulsoryCategory: false,
+    goodsExemptionApplies: false,
+    monthsOperating: 9,
+    hasUdyam: false,
+    hasGst: false,
+    ownerHasCreditHistory: false,
+    hasSeparateBusinessAccount: false,
+    tarunLoanRepaid: false,
+    requestedAmountPaise: "30000000",
+    collateralAvailable: false,
+    monthlyInflowsPaise: ["5500000", "6500000"],
+    netMonthlySurplusPaise: "1500000",
+    proposedEmiPaise: "1000000",
+  };
+  expect((await business(request(bizPayload, origin, false))).status).toBe(401);
+  expect(
+    (await business(request(bizPayload, "https://evil.example"))).status,
+  ).toBe(403);
+  expect((await business(request({ ...bizPayload, extra: true }))).status).toBe(
+    400,
+  );
+  const bizOk = await business(request(bizPayload));
+  expect(bizOk.status).toBe(200);
+  expect(bizOk.headers.get("cache-control")).toBe("no-store");
+  expect((await bizOk.json()).funding.rung).toBe("KISHOR");
+});
+
+test("card-allocation enforces ownership and returns portfolio strategies", async () => {
+  const POST = postCardAllocation;
+  const payload = { budgetPaise: "3000000" };
+  expect((await POST(request(payload, origin, false), context(id))).status).toBe(
+    401,
+  );
+  expect(
+    (await POST(request(payload, "https://evil.example"), context(id))).status,
+  ).toBe(403);
+  expect(
+    (await POST(request({ ...payload, extra: true }), context(id))).status,
+  ).toBe(400);
+  expect((await POST(request(payload), context("not-a-uuid"))).status).toBe(
+    400,
+  );
+  db.analysis.findFirst.mockResolvedValueOnce(null);
+  expect((await POST(request(payload), context(id))).status).toBe(404);
+
+  db.analysis.findFirst.mockResolvedValueOnce({
+    report: {
+      profileId: "priya-cards-v1",
+      accounts: [
+        { id: "a", lender: "Card A", type: "CARD", status: "ACTIVE", recognised: true, limitPaise: 15_000_000n, balancePaise: 12_000_000n },
+        { id: "b", lender: "Card B", type: "CARD", status: "ACTIVE", recognised: true, limitPaise: 20_000_000n, balancePaise: 2_000_000n },
+        { id: "c", lender: "Card C", type: "CARD", status: "ACTIVE", recognised: true, limitPaise: 5_000_000n, balancePaise: 4_900_000n },
+      ],
+    },
+  });
+  const ok = await POST(request(payload), context(id));
+  expect(ok.status).toBe(200);
+  expect(ok.headers.get("cache-control")).toBe("no-store");
+  const result = await ok.json();
+  expect(result.ruleVersion).toBe("allocate-v1");
+  expect(result.strategies).toHaveLength(2);
+  expect(result.strategies[0].totalPaymentPaise).toBe("3000000");
+  expect(result.strategies[1].available).toBe(true);
 });

@@ -77,10 +77,128 @@ export function buildActionPlan(input: {
     "reportId" | "reportDate" | "ruleVersion" | "metrics" | "recommendations"
   >;
   reportDate: string;
+  profileId?: string;
   enquiries?: readonly { kind: "HARD" | "SOFT"; madeOn: Date }[];
 }): ActionPlan {
-  const { analysisId, analysis, reportDate, enquiries } = input;
+  const { analysisId, analysis, reportDate, profileId, enquiries } = input;
   const tasks: PlanTask[] = [];
+
+  if (profileId === "sneha-student-v1") {
+    return {
+      planVersion,
+      analysisId,
+      reportId: analysis.reportId,
+      reportDate,
+      ruleVersion: analysis.ruleVersion,
+      hasAccounts: false,
+      tasks: [
+        {
+          id: `${planVersion}:STUDENT:docs`,
+          sourceRuleId: "STUDENT_READINESS",
+          bucket: "WEEK_1",
+          targetWeek: 1,
+          effort: "LOW",
+          title: "Gather admission, fee structure and KYC documents",
+          reason:
+            "Students commonly lack a credit report; lenders review admission, course cost and co-applicant records instead.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:STUDENT:moratorium`,
+          sourceRuleId: "STUDENT_READINESS",
+          bucket: "WEEKS_2_4",
+          targetWeek: 3,
+          effort: "MEDIUM",
+          title: "Compare moratorium scenarios and verify subsidy flags",
+          reason:
+            "Check PM-Vidyalaxmi and PM-USP CSIS eligibility on the official portal and review co-applicant FOIR under a +2% rate stress.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:STUDENT:reporting`,
+          sourceRuleId: "STUDENT_READINESS",
+          bucket: "WEEKS_5_8",
+          targetWeek: 6,
+          effort: "LOW",
+          title: "Confirm bureau reporting and repayment terms with lender",
+          reason:
+            "Ask whether education-loan repayments are reported to bureaus and plan reminders before repayment starts.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:STUDENT:recheck`,
+          sourceRuleId: "RECURRING_CHECKIN",
+          bucket: "WEEKS_9_13",
+          targetWeek: 13,
+          effort: "LOW",
+          title: "Recheck sanction terms and student budget (Day 90)",
+          reason:
+            "Verify exact disbursal schedule, moratorium rules and interest rate against the official sanction letter.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+      ],
+      note: "Derived deterministically as a student readiness plan (plan-v1). Task completion is stored locally in your browser. No loan or subsidy approval is promised.",
+    };
+  }
+
+  if (profileId === "imran-business-v1") {
+    return {
+      planVersion,
+      analysisId,
+      reportId: analysis.reportId,
+      reportDate,
+      ruleVersion: analysis.ruleVersion,
+      hasAccounts: false,
+      tasks: [
+        {
+          id: `${planVersion}:BUSINESS:udyam`,
+          sourceRuleId: "BUSINESS_FORMALISATION",
+          bucket: "WEEK_1",
+          targetWeek: 1,
+          effort: "LOW",
+          title: "Register for free Udyam recognition and separate account",
+          reason:
+            "Udyam is free recognition (not a loan) and helps priority-sector visibility. Keeping personal and business money separate makes underwriting clearer.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:BUSINESS:gst`,
+          sourceRuleId: "BUSINESS_FORMALISATION",
+          bucket: "WEEKS_2_4",
+          targetWeek: 2,
+          effort: "LOW",
+          title: "Verify GST threshold and route receipts to business account",
+          reason:
+            "Confirm state and compulsory-category rules on gst.gov.in and route customer UPI receipts consistently through one business account.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:BUSINESS:ledger`,
+          sourceRuleId: "BUSINESS_FORMALISATION",
+          bucket: "WEEKS_5_8",
+          targetWeek: 6,
+          effort: "MEDIUM",
+          title: "Maintain dated invoices and 6+ months of inflow records",
+          reason:
+            "Consistent bank inflows and simple records help document cash-flow capacity before approaching a lender.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+        {
+          id: `${planVersion}:BUSINESS:mudra`,
+          sourceRuleId: "BUSINESS_FORMALISATION",
+          bucket: "WEEKS_9_13",
+          targetWeek: 12,
+          effort: "MEDIUM",
+          title: "Review Mudra Shishu/Kishor entry options with lenders (Day 90)",
+          reason:
+            "Compare lender terms via official portals. Category ceilings are not assurances and lenders decide independently.",
+          evidence: `reportDate: ${reportDate}`,
+        },
+      ],
+      note: "Derived deterministically as a business-starter readiness plan (plan-v1). Task completion is stored locally in your browser. No loan approval is promised.",
+    };
+  }
+
   const hasAccounts = !analysis.recommendations.some(
     (r) => r.ruleId === "LIMITED_HISTORY",
   );
@@ -190,6 +308,20 @@ export function buildActionPlan(input: {
         });
         break;
     }
+  }
+
+  if (profileId === "priya-cards-v1") {
+    tasks.push({
+      id: `${planVersion}:PORTFOLIO:allocate`,
+      sourceRuleId: "PORTFOLIO_ALLOCATION",
+      bucket: "WEEKS_2_4",
+      targetWeek: 2,
+      effort: "MEDIUM",
+      title: "Compare multi-card allocation (hot spots vs APR cost)",
+      reason:
+        "Use the Portfolio tab to compare HOT_SPOTS_FIRST and COST_FIRST strategies while keeping overall repayment unchanged.",
+      evidence: `reportDate: ${reportDate}`,
+    });
   }
 
   for (const [days, bucket, week] of [

@@ -8,11 +8,14 @@ Score Coach helps borrowers read a credit report, choose what to work on first a
 
 Under **Accounts**, answer Yes or No for each lender. Answers last until you switch profiles, end the session or reload the page. The report and analysis stay unchanged. Priya’s overview links directly to each loan for review. Sneha’s first report explains why there is no score yet. Rahul’s dashboard shows card usage and payment history.
 
-## Three-step demo
+## Four-journey demo
 
-1. Start the app locally and select Rahul to see the report and ranked recommendations.
-2. Use the Simulator to compare a hypothetical ₹30,000 repayment, then open Coach to ask why Rahul’s October payment is unknown.
-3. Compare home-loan savings in **Loan tools**, review the 90-day **Plan**, then return to **Overview** and scroll to **Borrowing readiness**.
+1. Start with Rahul for the existing credit-health loop and simulation.
+2. Priya's portfolio journey shows why moderate total utilisation can hide near-limit cards.
+3. Sneha's student-loan guide compares explicitly labelled moratorium assumptions and lets the user set admission status.
+4. Imran's business guide maps formalisation steps and a funding ladder without predicting eligibility. GST inputs include the business state/UT and supply-type-specific thresholds.
+
+The source and seeded demo catalogue include all four journeys. V2 engine inputs and outputs have offline route/unit coverage. A clean database-backed v2 browser pass and v2 screenshots are still pending; the current shared Neon branch must not be used for that integration run.
 
 [Profile selection](docs/previews/home1360.png) · [Rahul dashboard](docs/previews/dashboard1360.png) · [Priya dashboard](docs/previews/priya390.png) · [Mobile simulator](docs/previews/simulation390.png) · [Loan tools](docs/previews/loan-tools1360.png) · [Plan](docs/previews/plan1360.png) · [Readiness](docs/previews/readiness1360.png)
 
@@ -32,7 +35,7 @@ npm run db:seed
 npm run dev
 ```
 
-Open [Score Coach](http://localhost:3000) and select Rahul. Switch to Priya to investigate a discrepancy or Sneha to explore a report with no credit accounts.
+Open [Score Coach](http://localhost:3000) and select Rahul, Priya, Sneha or Imran. Use a disposable local PostgreSQL database for live journey verification.
 
 <details>
 <summary><strong>Developer verification</strong></summary>
@@ -88,6 +91,7 @@ The example credentials are for local development only. Check DATABASE_URL befor
 5. **Borrowing readiness (`readiness-v1`)** — Five-gate readiness view (`GET /api/v1/analyses/{id}/readiness`, dashboard card, `readiness_viewed` event and `scripts/readiness.ts`).
 6. **Negotiation pack (`negotiation-v1`)** — Deterministic rate-review email, talking points and checklist (`POST /api/v1/analyses/{id}/negotiation-pack`, **Loan tools → Negotiation** sub-tab with copy/`.txt` download, `negotiation_pack_generated` event and `scripts/negotiation-pack.ts`).
 7. **Show the maths drawers (`explain-v1`)** — Expandable formula, inputs, exclusions and rule-version panels beside Overview metrics and Loan tools results (`src/lib/math-explanations.ts`, `src/app/maths-drawer.tsx`).
-8. **Next** — Shared rate limiting, scheduled session pruning and production monitoring.
+8. **Score Coach v2 journeys** — Versioned policy configs (`src/config/policies/`), five-card portfolio allocation (`priya-cards-v1`, `allocate-v1`, **Portfolio** tab), student education-loan guide (`sneha-student-v1`, `student-guide-v2`, `moratorium-v1`, **Student guide** tab), and small-business funding path (`imran-business-v1`, `business-path-v2`, `cashflow-metrics-v1`, **Business guide** tab). Demo order: Rahul → Priya (five-card portfolio) → Sneha (student loan) → Imran (small business). Student and business engines enforce strict input and output schemas. GST guide uses separate state lists for goods and services and retains explicit legal-review caveats.
+9. **Next** — Run the v2 browser journeys and capture screenshots against a disposable database; rotate the Neon credential previously exposed in chat; then complete hosted operational controls (shared rate limiting, scheduled session pruning and production monitoring). Deploy only with explicit permission.
 
 Keep optional features behind the P0 release checks. Use synthetic reports only. No external tracking.

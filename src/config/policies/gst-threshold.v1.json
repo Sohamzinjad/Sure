@@ -1,0 +1,25 @@
+{
+  "id": "gst-threshold",
+  "version": "2",
+  "verifiedOn": "2026-12-28",
+  "needsVerification": false,
+  "sources": [
+    "https://gstcouncil.gov.in/node/4096",
+    "https://cbic-gst.gov.in/hindi/pdf/integrated-tax/10_2017_IT.pdf",
+    "https://cbic-gst.gov.in/pdf/CGST-Act-Updated-01082021.pdf#page=51",
+    "https://cbic-gst.gov.in/sectoral-faq.html"
+  ],
+  "notes": [
+    "Indicative exclusive-goods registration threshold is ₹40 lakh, or ₹20 lakh for intra-state suppliers in Arunachal Pradesh, Manipur, Meghalaya, Mizoram, Nagaland, Sikkim, Telangana, Tripura, Uttarakhand and Puducherry, subject to notified-goods and other exceptions.",
+    "Indicative service threshold is ₹20 lakh, or ₹10 lakh in Manipur, Mizoram, Nagaland and Tripura. Mixed supplies use the service threshold as a conservative guide in this product.",
+    "Notification 10/2017-Integrated Tax provides a turnover-based exemption for some inter-state taxable service suppliers; this product therefore does not automatically mark all inter-state services compulsory.",
+    "Section 24, e-commerce, reverse-charge and notified exceptions require transaction-specific interpretation. Section 9(5) selection is a user-supplied review flag, not a legal determination.",
+    "These thresholds are not a state-exact eligibility decision: aggregate turnover, commodity exclusions, supply place, exempt supplies and other facts may change the result. Confirm current law with a qualified GST professional."
+  ],
+  "values": {
+    "goodsThresholdPaise": "400000000",
+    "servicesThresholdPaise": "200000000",
+    "specialCategoryGoodsThresholdPaise": "200000000",
+    "specialCategoryServicesThresholdPaise": "100000000"
+  }
+}

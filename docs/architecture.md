@@ -27,6 +27,16 @@ flowchart TD
 
 ## Decision log • 22 December 2026
 
+### Persona expansion decisions • 28 December 2026
+
+| Choice | Reason and cost |
+|---|---|
+| Journey type is explicit profile metadata | The switcher and dashboard can choose a relevant guide without guessing from a person's name or report contents. Existing report profile IDs stay stable. |
+| Policy values live in versioned JSON with provenance | Threshold changes can be reviewed as data changes and displayed with source and date. Configs carry a `needsVerification` flag and official source links. GST state-specific exceptions still require confirmation for the actual location and supply type. |
+| Shared integer helpers are additive | New engines can share exact paise and ratio operations while the established v1 engines retain their existing implementations and outputs. |
+
+ADR: [Why policy lives in config, not code](decisions/why-policy-config.md).
+
 | Choice | Reason and cost |
 |---|---|
 | Next.js App Router modular monolith, Node runtime, TypeScript, Tailwind | One origin and deployment simplify cookies, types and local debugging. Express would give independent scaling and release cycles at the cost of another service and cross-origin setup. Revisit for a second client or independent backend team. Keep HTTP and Prisma out of the calculation functions. |
@@ -167,6 +177,18 @@ A future optional phase could add LLM-phrased explanations over validated JSON w
 - **[Borrowing readiness](../src/lib/readiness.ts)** (`buildReadiness`, version `readiness-v1`): Pure, deterministic gate check over saved analysis, owned snapshot and optional `FoirResult`. Evaluates five gates (`NO_CURRENT_OVERDUE`, `UTILISATION_UNDER_30`, `ENQUIRIES_UNDER_THRESHOLD`, `NO_UNVERIFIED_ACCOUNTS`, `FOIR_COMFORTABLE`). Reuses exact integer cross-products from [utilisation.ts](../src/lib/utilisation.ts) and computes minimum total repayment to drop **strictly under 30%** (`maxBalance = ceil(30 × limit / 100) - 1`, `minRepay = balance - maxBalance`, so Rahul’s `₹80,000 / ₹1,00,000` returns **`₹50,000.01`**). Reuses `enquiryReviewThreshold` (`4`) and exported `sixMonthsEarlier()` from [credit-enquiries.ts](../src/lib/credit-enquiries.ts) by walking forward day-by-day so month-end and leap-year clamping match v1 exactly. Overall precedence is `VERIFY_FIRST` → `NOT_YET` → `NEEDS_INPUT` → `READY`. `earliestPossibleDate` is returned only when every non-ready gate has a computable date. Unknown or missing data stays `NEEDS_INPUT`.
 - **[Negotiation pack](../src/lib/negotiation-pack.ts)** (`buildNegotiationPack`, version `negotiation-v1`): Pure deterministic builder combining saved analysis facts and user-supplied home-loan inputs. Precedence: **`RESOLVE_FIRST`** if any current overdue or `recognised === false` account exists; **`BUILD_FIRST`** if eligible card utilisation is not `LOW` (`>= 30%`) or any known late payment exists (pointing to the 90-day plan tab); both return no email, strengths, ladder or talking points. When **`ELIGIBLE`**, `strengths` includes only favourable facts (`LOW` utilisation, `100%` on-time with `>= 50%` coverage, zero overdue and account age), reuses `calculateLoanSavings().rateCutLadder`, builds a plain email template containing only bracketed placeholders (`[Your name]`, `[Loan account number]`, `[Contact number]`, `[Bank name]`), 5 call talking points, a verify-before-sending checklist and lender-decides disclaimers. Zero AI-generated copy.
 - **[Show the maths drawers](../src/lib/math-explanations.ts)** (`explain-v1`): Pure formatters paired with the semantic `<details>`/`<summary>` component [maths-drawer.tsx](../src/app/maths-drawer.tsx). Renders formula, inputs, exclusions and rule version directly from existing engine outputs beside Overview factor cards and Loan tools results (`FOIR`, `LTV`, `Savings`), with native keyboard support and zero extra API calls.
+- **v2 persona expansion**:
+  - **Policy configs** (`src/config/policies/*.v1.json`, validated by [policy-config.ts](../src/lib/policy-config.ts)): Versioned JSON files carry `id`, `version`, `verifiedOn`, `needsVerification` and official `sources`. See [why-policy-config.md](decisions/why-policy-config.md).
+  - **Multi-card allocation (`allocate-v1`)**: [card-portfolio.ts](../src/lib/card-portfolio.ts) + [allocate-repayment.ts](../src/lib/allocate-repayment.ts) + [card-portfolio-view.tsx](../src/app/card-portfolio-view.tsx) prove overall utilisation depends only on total repaid while allocation changes per-card hot spots and approximate interest cost.
+  - **Student education loan (`student-guide-v2` / `moratorium-v1`)**: [moratorium.ts](../src/lib/moratorium.ts) + [student-loan-guide.ts](../src/lib/student-loan-guide.ts) + [student-loan-view.tsx](../src/app/student-loan-view.tsx) compose shared `calculateEmiPaise` and `calculateFoir` with labelled moratorium scenarios, income-only scheme flags, strict result validation and an editable admission status that changes the document checklist.
+  - **Small-business starter (`business-path-v2` / `cashflow-metrics-v1`)**: [cashflow-metrics.ts](../src/lib/cashflow-metrics.ts) + [business-funding-path.ts](../src/lib/business-funding-path.ts) + [business-path-view.tsx](../src/app/business-path-view.tsx) provide strict result validation, an explicit state/UT selector, separate goods and services threshold state sets, inter-state service exception handling, e-commerce/Section 9(5) review inputs, ordered formalisation steps, inline SVG cash-flow bars and Mudra ladder guidance (never approval predictions).
+
+#### V2 release review decisions (28 December 2026)
+
+- Student admission is a user input, defaulting to “Not confirmed yet”; the engine returns the same status and chooses the corresponding first checklist step. This avoids presenting an unconfirmed admission as a fact.
+- GST input now carries the business state/UT, supply type, inter-state indicator, e-commerce indicator and a Section 9(5) operator-paid-tax review flag. Threshold state groups differ for exclusive goods and services. Mixed supplies use the service threshold conservatively. This remains an educational screening guide: commodity-specific, exempt-supply, place-of-supply, aggregate-turnover and other Section 24 exceptions are not fully evaluated.
+- Both student and business guide builders parse their complete output through strict Zod schemas. The engine versions advanced to `student-guide-v2` and `business-path-v2`; policy references record the source documents used.
+- No live v2 screenshot or database-backed v2 journey is claimed until it runs against an isolated disposable database. The existing `.env.local` points at a shared Neon branch; do not use it for destructive or synthetic integration checks.
 
 ## Entity relationships
 

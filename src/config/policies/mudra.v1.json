@@ -1,0 +1,20 @@
+{
+  "id": "mudra",
+  "version": "1",
+  "verifiedOn": "2026-12-28",
+  "needsVerification": false,
+  "sources": [
+    "https://www.pib.gov.in/PressReleseDetailm.aspx?PRID=2069170&lang=1&reg=3",
+    "https://www.pib.gov.in/PressReleaseIframePage.aspx?PRID=2068019&lang=2&reg=3"
+  ],
+  "notes": [
+    "PMMY limits verified: Shishu up to ₹50,000; Kishor >₹50,000–₹5 lakh; Tarun >₹5 lakh–₹10 lakh; Tarun Plus >₹10 lakh–₹20 lakh (effective 24 Oct 2024, only after a previously repaid Tarun loan).",
+    "Category ceilings are not loan guarantees or subsidies; sanction depends on the lending institution."
+  ],
+  "values": {
+    "shishuCeilingPaise": "5000000",
+    "kishorCeilingPaise": "50000000",
+    "tarunCeilingPaise": "100000000",
+    "tarunPlusCeilingPaise": "200000000"
+  }
+}

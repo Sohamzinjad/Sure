@@ -6,12 +6,13 @@ const pct = z.number().nonnegative().nullable();
 const money = z.string().regex(/^(0|[1-9]\d{0,17})$/);
 const text = z.string().min(1);
 const date = z.iso.date();
-const profileId = z.enum(["rahul-v1", "priya-v1", "sneha-v1"]);
+const profileId = z.enum(["rahul-v1", "priya-v1", "sneha-v1", "priya-cards-v1", "sneha-student-v1", "imran-business-v1"]);
 const source = z.literal("DEMO");
+export const journeyType = z.enum(["CREDIT_HEALTH", "STUDENT_LOAN", "BUSINESS_STARTER"]);
 export const health = z.strictObject({ status: z.literal("ok") });
 export const profiles = z.strictObject({
   source,
-  items: z.array(z.strictObject({ profileId, name: text, scenario: text })),
+  items: z.array(z.strictObject({ profileId, name: text, scenario: text, journey: journeyType })),
 });
 export const createReport = z.strictObject({ profileId });
 export const createAnalysis = z.strictObject({});

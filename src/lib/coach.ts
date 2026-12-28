@@ -23,7 +23,7 @@ const local = (reply: string, topic: Topic | null = null): CoachResponse => ({
   source: "local",
 });
 const vocabulary = new Set(
-  "why what how when many first check do next explain compare more details short simple high low old age history mixed mix secured loan unfamiliar verify wrong recognised account overdue now current unknown late missing excluded payment payments punctuality credit utilisation utilization card balance limit rate debt repay pay if instead enquiries inquiries hard soft recent months".split(
+  "why what how when many first check do next explain compare more details short simple high low old age history mixed mix secured loan unfamiliar verify wrong recognised account overdue now current unknown late missing excluded payment payments punctuality credit utilisation utilization card balance limit rate debt repay pay if instead enquiries inquiries hard soft recent months portfolio allocation hotspot apr moratorium subsidy student collateral coapplicant mudra udyam gst turnover business cashflow inflow surplus".split(
     " ",
   ),
 );

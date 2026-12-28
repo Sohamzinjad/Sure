@@ -19,8 +19,8 @@ function Pine({
   );
 }
 export function Landscape({ profile }: { profile: string }) {
-  const home = profile === "priya-v1",
-    sky = profile === "sneha-v1";
+  const home = profile === "priya-v1" || profile === "priya-cards-v1",
+    sky = profile === "sneha-v1" || profile === "sneha-student-v1";
   const [top, base, glow, far, mid, near, dark] = home
     ? [
         "#bcb2df",

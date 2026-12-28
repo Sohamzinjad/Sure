@@ -8,17 +8,11 @@ const catalogue = profiles.parse({
       profileId: "rahul-v1",
       name: "Rahul",
       scenario: "Explore a card repayment",
+      journey: "CREDIT_HEALTH",
     },
-    {
-      profileId: "priya-v1",
-      name: "Priya",
-      scenario: "Review an unfamiliar loan",
-    },
-    {
-      profileId: "sneha-v1",
-      name: "Sneha",
-      scenario: "Understand a first report with no score",
-    },
+    { profileId: "priya-cards-v1", name: "Priya", scenario: "Compare five card balances and allocation strategies", journey: "CREDIT_HEALTH" },
+    { profileId: "sneha-student-v1", name: "Sneha", scenario: "Explore a student education-loan guide", journey: "STUDENT_LOAN" },
+    { profileId: "imran-business-v1", name: "Imran", scenario: "Build a formal funding path for a small business", journey: "BUSINESS_STARTER" },
   ],
 });
 

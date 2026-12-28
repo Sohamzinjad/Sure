@@ -10,19 +10,27 @@ const db = new PrismaClient({
 async function seed() {
   // Expired by design. Browser sessions always get independent copies.
   const tokenDigest = "expired-fixture-owner";
-  await db.demoSession.upsert({
+  const owner = await db.demoSession.upsert({
     where: { tokenDigest },
     update: {},
     create: {
       tokenDigest,
       expiresAt: new Date(0),
-      reports: {
-        create: Object.entries(fixtures).map(([profileId, data]) => ({
-          profileId,
-          ...data,
-        })),
-      },
     },
   });
+
+  // Re-running the seed must add fixture profiles introduced after the
+  // reserved session was first created, while preserving existing reports.
+  for (const [profileId, data] of Object.entries(fixtures)) {
+    await db.report.upsert({
+      where: { sessionId_profileId: { sessionId: owner.id, profileId } },
+      update: {},
+      create: {
+        session: { connect: { id: owner.id } },
+        profileId,
+        ...data,
+      },
+    });
+  }
 }
 seed().finally(() => db.$disconnect());

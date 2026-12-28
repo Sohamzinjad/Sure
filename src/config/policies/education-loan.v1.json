@@ -1,0 +1,26 @@
+{
+  "id": "education-loan",
+  "version": "1",
+  "verifiedOn": "2026-12-28",
+  "needsVerification": false,
+  "sources": [
+    "https://www.education.gov.in/en/pradhan-mantri-vidyalaxmi-pm-vidyalaxmi-scheme-guidelines",
+    "https://www.pib.gov.in/PressReleasePage.aspx?PRID=2290972&lang=1&reg=48",
+    "https://www.education.gov.in/sites/upload_files/mhrd/files/document-reports/pncftis2.pdf"
+  ],
+  "notes": [
+    "PM-Vidyalaxmi offers 3% interest subvention for eligible students with annual family income up to ₹8 lakh on education loans up to ₹10 lakh at designated QHEIs. The engine checks income only; it does not evaluate QHEI, course, competing-benefit or application conditions.",
+    "PM-USP CSIS offers full moratorium-period interest subsidy for eligible technical/professional courses in India with annual family income up to ₹4.5 lakh. The engine checks income only; it does not determine course or institution eligibility.",
+    "The ₹7.5 lakh value is the PM-USP CGFSEL credit-guarantee scheme ceiling, not a general collateral-free loan entitlement or sanction promise.",
+    "Moratorium is course period + 1 year; repayment up to 15 years excluding moratorium.",
+    "Abroad education-loan collateral terms depend on individual lender policies (abroadNoCollateralCeilingPaise kept at 0 as an unguaranteed conservative default)."
+  ],
+  "values": {
+    "noCollateralGuaranteeCeilingPaise": "75000000",
+    "moratoriumExtraMonths": 12,
+    "maxRepaymentMonths": 180,
+    "pmVidyalaxmiFamilyIncomeCeilingPaise": "80000000",
+    "csisFamilyIncomeCeilingPaise": "45000000",
+    "abroadNoCollateralCeilingPaise": "0"
+  }
+}

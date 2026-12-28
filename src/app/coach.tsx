@@ -29,17 +29,49 @@ import { ReportChat } from "./report-chat";
 import { LoanTools } from "./loan-tools";
 import { ActionPlanView } from "./action-plan-view";
 import { ReadinessCard } from "./readiness-card";
+import { CardPortfolioView } from "./card-portfolio-view";
+import { StudentLoanView } from "./student-loan-view";
+import { BusinessPathView } from "./business-path-view";
 import { Overview, Accounts, Simulator, isFirstReport } from "./dashboard";
 
-const tabs = [
-  "Overview",
-  "Accounts",
-  "Simulator",
-  "Loan tools",
-  "Plan",
-  "Coach",
-] as const;
-type Tab = (typeof tabs)[number];
+type Tab =
+  | "Overview"
+  | "Accounts"
+  | "Simulator"
+  | "Portfolio"
+  | "Student guide"
+  | "Business guide"
+  | "Loan tools"
+  | "Plan"
+  | "Coach";
+
+function tabsForPerson(person: Story["person"]): readonly Tab[] {
+  if (person.journey === "STUDENT_LOAN") {
+    return ["Student guide", "Loan tools", "Plan"];
+  }
+  if (person.journey === "BUSINESS_STARTER") {
+    return ["Business guide", "Loan tools", "Plan"];
+  }
+  if (person.profileId === "priya-cards-v1") {
+    return [
+      "Portfolio",
+      "Overview",
+      "Accounts",
+      "Simulator",
+      "Loan tools",
+      "Plan",
+      "Coach",
+    ];
+  }
+  return ["Overview", "Accounts", "Simulator", "Loan tools", "Plan", "Coach"];
+}
+
+function defaultTab(person: Story["person"]): Tab {
+  if (person.journey === "STUDENT_LOAN") return "Student guide";
+  if (person.journey === "BUSINESS_STARTER") return "Business guide";
+  if (person.profileId === "priya-cards-v1") return "Portfolio";
+  return "Overview";
+}
 function storage() {
   try {
     return window.sessionStorage;
@@ -56,6 +88,9 @@ const titles = {
   "rahul-v1": "Credit utilisation",
   "priya-v1": "Account verification",
   "sneha-v1": "First credit report",
+  "priya-cards-v1": "Card portfolio",
+  "sneha-student-v1": "Student loan guide",
+  "imran-business-v1": "Business starter guide",
 };
 export default function Coach({
   catalogue,
@@ -146,7 +181,7 @@ export default function Coach({
         tracked.current.clear();
       }
       setStory({ report, analysis, person });
-      setTab("Overview");
+      setTab(defaultTab(person));
       focusTitle();
     } catch (e) {
       if (!refresh) track("credit_analysis_failed");
@@ -259,7 +294,7 @@ export default function Coach({
                 Interactive demo
               </div>
               <h1 ref={heading} tabIndex={-1}>
-                Choose a <em>credit story</em>
+                Choose a <em>demo journey</em>
               </h1>
               <p>
                 Explore a sample report, see what needs attention and try a
@@ -278,6 +313,7 @@ export default function Coach({
                     <Landscape profile={p.profileId} />
                     <span className="storybody">
                       <span className="label">{titles[p.profileId]}</span>
+                      <span className="scenario">{p.journey.replaceAll("_", " ")}</span>
                       <span className="person">{p.name}</span>
                       <span className="scenario">{p.scenario}</span>
                       <span className="open">
@@ -333,7 +369,7 @@ export default function Coach({
               </p>
             </div>
             <nav aria-label="Report sections">
-              {tabs.map((t) => (
+              {tabsForPerson(story.person).map((t) => (
                 <button
                   key={t}
                   aria-current={t === tab ? "page" : undefined}
@@ -345,7 +381,32 @@ export default function Coach({
               ))}
             </nav>
             <div ref={viewed} tabIndex={-1} className="panels">
-              {tab === "Overview" ? (
+              {tab === "Portfolio" ? (
+                <CardPortfolioView
+                  key={story.analysis.id}
+                  story={story}
+                  expired={expired}
+                  onCompared={() => track("allocation_compared")}
+                />
+              ) : tab === "Student guide" ? (
+                <StudentLoanView
+                  key={story.analysis.id}
+                  story={story}
+                  expired={expired}
+                  onViewed={() => track("student_guide_viewed")}
+                  onCompared={() => track("moratorium_option_compared")}
+                />
+              ) : tab === "Business guide" ? (
+                <BusinessPathView
+                  key={story.analysis.id}
+                  story={story}
+                  expired={expired}
+                  onViewed={() => {
+                    track("business_path_viewed");
+                    track("gst_check_viewed");
+                  }}
+                />
+              ) : tab === "Overview" ? (
                 <>
                   <Overview
                     story={story}

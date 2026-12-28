@@ -1,0 +1,20 @@
+{
+  "id": "msme-credit",
+  "version": "1",
+  "verifiedOn": "2026-12-28",
+  "needsVerification": false,
+  "sources": [
+    "https://www.rbi.org.in/scripts/FS_Notification.aspx?Id=13290",
+    "https://cgtmse.in/Default/ViewFile/?id=1743176302611_CGTMSE+-+Scheme+Document+CGS+I_updated+as+on+Apr+1+2025.pdf&path=Page"
+  ],
+  "notes": [
+    "RBI collateral rule effective 1 April 2026: banks are mandated not to accept collateral security for MSE loans up to ₹20 lakh; banks may extend the no-collateral limit to ₹25 lakh under internal policy for qualifying track records and financial position.",
+    "CGTMSE scheme document (updated 1 April 2025) states eligible credit facilities may be covered up to ₹10 crore, subject to lender category and scheme terms. Guarantee cover is not a borrower entitlement or sanction.",
+    "minimumCashflowMonths (6) and illustrativeRepaymentCapacityBps (15000 = 1.50x) are illustrative Score Coach heuristics, not statutory limits."
+  ],
+  "values": {
+    "collateralFreeMicroSmallCeilingPaise": "200000000",
+    "minimumCashflowMonths": 6,
+    "illustrativeRepaymentCapacityBps": 15000
+  }
+}

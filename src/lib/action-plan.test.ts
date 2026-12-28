@@ -124,4 +124,35 @@ describe("buildActionPlan", () => {
     expect(ics).toContain("DTSTART;VALUE=DATE:");
     expect(ics).toContain("END:VCALENDAR\r\n");
   });
+
+  it("builds journey-specific readiness plans for student, business and five-card profiles", () => {
+    const base = analyseReport(demoSnapshot("sneha-v1"));
+    const stu = buildActionPlan({
+      analysisId: "00000004-0000-4000-8000-000000000099",
+      analysis: base,
+      reportDate: base.reportDate,
+      profileId: "sneha-student-v1",
+    });
+    expect(stu.hasAccounts).toBe(false);
+    expect(stu.tasks.some((t) => /moratorium/i.test(t.title))).toBe(true);
+
+    const biz = buildActionPlan({
+      analysisId: "00000005-0000-4000-8000-000000000099",
+      analysis: base,
+      reportDate: base.reportDate,
+      profileId: "imran-business-v1",
+    });
+    expect(biz.hasAccounts).toBe(false);
+    expect(biz.tasks.some((t) => /Udyam/i.test(t.title))).toBe(true);
+    expect(biz.tasks.some((t) => /Mudra/i.test(t.title))).toBe(true);
+
+    const rahul = analyseReport(demoSnapshot("rahul-v1"));
+    const port = buildActionPlan({
+      analysisId: "00000006-0000-4000-8000-000000000099",
+      analysis: rahul,
+      reportDate: rahul.reportDate,
+      profileId: "priya-cards-v1",
+    });
+    expect(port.tasks.some((t) => t.sourceRuleId === "PORTFOLIO_ALLOCATION")).toBe(true);
+  });
 });

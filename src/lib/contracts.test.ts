@@ -9,12 +9,17 @@ vi.mock("./db", () => ({ database: () => ({ report: { findMany } }) }));
 
 test("health is public and minimal", async () =>
   expect(health.parse(await check().json())).toEqual({ status: "ok" }));
-test("catalogue matches the fixture keys", async () => {
+test("catalogue lists the four current demo journeys", async () => {
   findMany.mockResolvedValueOnce(
     Object.keys(fixtures).map((profileId) => ({ profileId })),
   );
   const data = profiles.parse(await (await list()).json());
-  expect(data.items.map((p) => p.profileId)).toEqual(Object.keys(fixtures));
+  expect(data.items.map((p) => p.profileId)).toEqual([
+    "rahul-v1",
+    "priya-cards-v1",
+    "sneha-student-v1",
+    "imran-business-v1",
+  ]);
 });
 test("rejects arbitrary report data and client-selected owners", () => {
   expect(
@@ -44,7 +49,7 @@ test("accepts canonical paise", () => {
 });
 
 test("lists only available demo profiles", async () => {
-  findMany.mockResolvedValueOnce([{ profileId: "priya-v1" }]);
+  findMany.mockResolvedValueOnce([{ profileId: "priya-cards-v1" }]);
   const response = await list();
   expect(
     profiles.parse(await response.json()).items.map((p) => p.name),

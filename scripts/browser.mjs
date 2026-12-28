@@ -28,7 +28,7 @@ try {
       );
       if (process.env.SCORE_SHOTS)
         await page.screenshot({
-          path: ".local/" + name + width + ".png",
+          path: "docs/previews/v2-" + name + "-" + width + ".png",
           fullPage: true,
         });
       const scan = await new AxeBuilder({ page })
@@ -188,6 +188,33 @@ try {
     await see("No eligible");
     await click(/^Simulator/);
     await see("No eligible card balance");
+    await click(/^Student guide$/);
+    await see("Student education-loan guide");
+    await page.getByRole("radio", { name: "Confirmed" }).check();
+    await click(/Compare moratorium scenarios/);
+    await see("Admission letter");
+    await page.getByRole("radio", { name: "Not confirmed yet" }).check();
+    await click(/Compare moratorium scenarios/);
+    await see("obtain an admission or conditional-offer letter");
+    await check("v2-student-guide");
+
+    await click(/Switch profile/);
+    await click(/Imran/);
+    await click(/^Business guide$/);
+    await see("Small-business funding path");
+    await page.getByLabel("Supply type").selectOption("GOODS");
+    await page.getByLabel("State or Union Territory").selectOption("MANIPUR");
+    await page.getByLabel(/Annual turnover/).fill("2100000");
+    await click(/Update funding path/);
+    await see("ABOVE THRESHOLD");
+    await page.getByLabel("Supply type").selectOption("SERVICES");
+    await page.getByLabel(/Annual turnover/).fill("1100000");
+    await click(/Update funding path/);
+    await see("ABOVE THRESHOLD");
+    await check("v2-business-guide");
+
+    await click(/Switch profile/);
+    await click(/Rahul/);
     const revoke = await context.request.delete(origin + "/api/v1/session", {
       headers: { origin },
     });

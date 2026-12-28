@@ -18,6 +18,7 @@ export function GET(request: Request, ctx: ResourceContext) {
         analysisId: data.id,
         analysis: data,
         reportDate: data.reportDate,
+        profileId: report.profileId,
         enquiries: report.enquiries,
       }),
     );

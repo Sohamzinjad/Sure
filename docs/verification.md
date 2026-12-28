@@ -1,5 +1,15 @@
 # Score Coach • Modules 4.8.3–4.10.4
 
+## Score Coach v2 release follow-up (28 December 2026)
+
+- Updated student admission from a hard-coded confirmed value to an editable confirmed/not-yet-confirmed input. The returned checklist now matches that input.
+- Replaced the single GST special-category checkbox with a state/UT selector, separate lower-threshold state groups for exclusive goods and services, inter-state service handling, and an explicit e-commerce Section 9(5) review input. Mixed supply uses the service threshold conservatively. The result continues to call out exceptions the guide does not evaluate.
+- Added strict output schemas to `student-guide-v2` and `business-path-v2`; policy configs now link to specific official source documents/pages.
+- Focused unit verification passed: 12 tests across `student-loan-guide.test.ts` and `business-funding-path.test.ts`.
+- Full repository check was started but stalled during the repository-wide lint step without diagnostics. A follow-up typecheck and full test run also stalled before returning output. These checks are not recorded as passed.
+- Docker is unavailable on this machine and the existing server on port 3000 uses the shared Neon setup. No v2 database-backed browser journey or screenshot was captured, to avoid writing test sessions to that shared branch. Set up the documented disposable local PostgreSQL database, then rerun `npm run check`, `node scripts/journey.ts`, and the expanded browser checks before release.
+- The Neon connection credential previously pasted into chat remains a rotation task. Rotate it in Neon, then update local environment secrets outside source control before any hosted deployment.
+
 [Profile selection](previews/home1360.png) · [Rahul](previews/dashboard1360.png) · [Mobile simulation](previews/simulation390.png) · [Priya](previews/priya390.png)
 
 ## Repeat the checks
